@@ -1,0 +1,60 @@
+@import 'tailwindcss';
+
+/*
+ * Design tokens. The two profile accents come from the printed calendar
+ * (blue for Alex, orange for Max); --color-accent is overridden per profile.
+ */
+@theme {
+  --font-sans: 'Nunito', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Baloo 2', 'Nunito', ui-sans-serif, system-ui, sans-serif;
+
+  --color-ink: #1d1d1f;
+  --color-ink-soft: #4a4a4f;
+  --color-ink-muted: #7a7a82;
+  --color-line: #e3e3e8;
+  --color-line-strong: #c9c9cf;
+  --color-paper: #ffffff;
+  --color-canvas: #f5f5f7;
+
+  --color-brand-50: #eaf1fb;
+  --color-brand-100: #d5e3f6;
+  --color-brand-200: #b9d0ee;
+  --color-brand-500: #2b5fb0;
+  --color-brand-600: #244f94;
+  --color-brand-700: #1d3f76;
+
+  --color-success-50: #e8f6ee;
+  --color-success-500: #2f8f5b;
+  --color-success-600: #25744a;
+
+  --color-danger-50: #fdecef;
+  --color-danger-500: #c23b5a;
+
+  --radius-card: 1.25rem;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.04), 0 4px 16px rgb(0 0 0 / 0.06);
+}
+
+@layer base {
+  :root {
+    --accent: var(--color-brand-500);
+    --accent-tint: var(--color-brand-50);
+  }
+
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply bg-canvas font-sans text-ink antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-display;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand-500;
+  }
+}
