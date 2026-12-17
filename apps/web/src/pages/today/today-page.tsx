@@ -16,6 +16,7 @@ import { ChevronLeft, ChevronRight, PartyPopper, Plus, Target } from 'lucide-rea
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useMe } from '@/auth/session';
+import { PushPrompt } from '@/notifications/push-prompt';
 import { Avatar } from '@/components/avatar';
 import { FormError } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -97,6 +98,8 @@ export function TodayPage() {
           </Button>
         </div>
       </div>
+
+      <PushPrompt />
 
       {isParent && (
         <div

@@ -13,7 +13,11 @@ const MESSAGES: Record<string, string> = {
 };
 
 /** A sentence a person can act on, for any error thrown by `api()`. */
+/** An error whose message is already written for the user. */
+export class UserFacingError extends Error {}
+
 export function errorMessage(error: unknown): string {
+  if (error instanceof UserFacingError) return error.message;
   if (error instanceof ApiError) {
     if (error.code === 'VALIDATION')
       return error.details.map((d) => d.replace(/^[\w.]+: /, '')).join(' ');

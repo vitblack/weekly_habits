@@ -3,6 +3,7 @@ import {
   CalendarDays,
   ListChecks,
   LogOut,
+  Settings,
   Users,
   type LucideIcon,
 } from 'lucide-react';
@@ -29,6 +30,7 @@ export function AppLayout() {
     { to: '/week', label: 'Săptămâna', icon: CalendarDays },
     ...(isChild ? [] : [{ to: '/habits', label: 'Deprinderi', icon: ListChecks }]),
     ...(isChild ? [] : [{ to: '/family', label: me.family ? 'Familia' : 'Cont', icon: Users }]),
+    { to: '/settings', label: 'Setări', icon: Settings },
   ];
 
   return (
