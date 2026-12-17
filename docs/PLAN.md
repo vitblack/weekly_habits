@@ -11,8 +11,8 @@ Actualizat: 17 decembrie 2026.
 | 2. Deprinderi (CRUD, frecvențe, data de început, șabloane)      | ✅ gata    |
 | 3. Urmărire (Azi, Săptămâna, bifare un click, „formată”, serii) | ✅ gata    |
 | 4. Print A4 (din browser; PDF pe server — de făcut)             | 🟡 parțial |
-| 5. Notificări (Web Push, PWA, reamintiri programate)            | ⏳ urmează |
-| 6. Finisare și lansare                                          | ⏳         |
+| 5. Notificări (Web Push, PWA, reamintiri programate)            | ✅ gata    |
+| 6. Finisare și lansare                                          | ⏳ urmează |
 | Faza 2 — iOS, Faza 3 — Android                                  | ⏳         |
 
 Abateri de la planul inițial:
@@ -20,6 +20,12 @@ Abateri de la planul inițial:
 - Rolurile din model sunt `User.kind` = `ADULT` / `CHILD` plus rolul în familie (`OWNER` / `PARENT` / `CHILD`); contul „Părinte” = adult cu familie, contul „Personal” = adult fără familie (se poate transforma oricând în cont de familie).
 - Iconițele deprinderilor sunt SVG (Lucide), nu emoji, ca să arate la fel pe orice dispozitiv.
 - Print-ul se face deocamdată din browser (A4 landscape, o pagină pe persoană); PDF-ul generat pe server rămâne pentru etapa 6.
+- Notificări:
+  - Reamintirile merg pe dispozitivele persoanei căreia îi e atribuită deprinderea; copilul le primește pe telefonul sau tableta lui. Reamintirile programate la aceeași oră se strâng într-o singură notificare și nu pleacă dacă deprinderea e deja bifată.
+  - Butonul „Făcut” apare doar când notificarea e despre o singură deprindere. Folosește un token semnat, valabil 36 de ore, care nu poate fi folosit ca token de acces.
+  - Rezumatul serii merge la adulți, la ora aleasă (implicit 20:00). Pleacă doar dacă a rămas ceva nebifat, la ei sau la copii.
+  - Orele de liniște se aplică la toate notificările.
+  - Service worker-ul nu păstrează încă nimic în cache pentru folosire offline.
 
 Aplicație pentru formarea deprinderilor (habits), pentru familii și pentru uz personal.
 Punctul de plecare este calendarul existent `Calendar Saptamanal.html` (A4 landscape, Alex & Max), care definește deja modelul de bază:
