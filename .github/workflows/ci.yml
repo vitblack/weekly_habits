@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: habits
+          POSTGRES_PASSWORD: habits
+          POSTGRES_DB: habits
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U habits"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://habits:habits@localhost:5432/habits?schema=public
+      JWT_ACCESS_SECRET: ci-only-secret-that-is-long-enough-for-validation
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm turbo run build typecheck lint test
+      - name: API e2e tests
+        working-directory: apps/api
+        run: |
+          pnpm exec prisma migrate deploy
+          pnpm test:e2e
