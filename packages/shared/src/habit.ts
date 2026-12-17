@@ -96,6 +96,17 @@ const profileIdsParam = z
 
 export const profileFilterSchema = z.object({ profileIds: profileIdsParam });
 
+/** The printed weekly calendar as a PDF: any day of the week, some profiles, blank or filled. */
+export const printQuerySchema = z.object({
+  week: localDateSchema,
+  profileIds: profileIdsParam,
+  filled: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+});
+export type PrintQuery = z.output<typeof printQuerySchema>;
+
 /** Habits and check-ins for some profiles over a date range (at most ~2 months). */
 export const trackerQuerySchema = z
   .object({ from: localDateSchema, to: localDateSchema, profileIds: profileIdsParam })

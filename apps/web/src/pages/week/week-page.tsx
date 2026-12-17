@@ -1,12 +1,15 @@
 import {
   addDays,
+  indexLogs,
   isLoggableOn,
   isoWeek,
   isScheduledOn,
   isWithinRange,
+  logsOf,
   startOfIsoWeek,
   startOfMonth,
   todayInTimeZone,
+  toRule,
   weekDates,
   weekProgress,
   type HabitDto,
@@ -25,10 +28,9 @@ import { useToast } from '@/components/ui/toast';
 import { WEEKDAY_LETTER, WEEKDAY_LONG } from '@/habits/describe';
 import { habitIcon } from '@/habits/icons';
 import { useCheckIn, useTracker } from '@/habits/queries';
-import { indexLogs, logsOf, toRule } from '@/habits/rules';
 import { cn } from '@/lib/cn';
 import { errorMessage } from '@/lib/errors';
-import { weekMonthLabel } from '@/print/weekly-sheet';
+import { weekMonthLabel } from '@weekly-habits/print';
 
 const GRID = 'grid grid-cols-7 sm:grid-cols-[minmax(0,1fr)_repeat(7,3.5rem)]';
 

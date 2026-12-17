@@ -55,10 +55,11 @@ interface RequestOptions {
   anonymous?: boolean;
 }
 
-export async function api<T>(
+/** Sends a request with the access token, refreshing it once if it expired. */
+async function request(
   path: string,
-  { method = 'GET', body, anonymous }: RequestOptions = {},
-): Promise<T> {
+  { method = 'GET', body, anonymous }: RequestOptions,
+): Promise<Response> {
   const send = () =>
     fetch(`/api${path}`, {
       method,
@@ -81,6 +82,24 @@ export async function api<T>(
     res = await send();
   }
   if (!res.ok) throw await parseError(res);
+  return res;
+}
+
+export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const res = await request(path, options);
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
+}
+
+/** Downloads a file the API sends, under the name it suggests. */
+export async function downloadFile(path: string, fallbackName: string): Promise<void> {
+  const res = await request(path, {});
+  const name =
+    /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') ?? '')?.[1] ?? fallbackName;
+  const url = URL.createObjectURL(await res.blob());
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

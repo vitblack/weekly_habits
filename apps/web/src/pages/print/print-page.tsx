@@ -1,11 +1,12 @@
 import {
   addDays,
+  indexLogs,
   isLocalDate,
   isoWeek,
   startOfIsoWeek,
   todayInTimeZone,
 } from '@weekly-habits/shared';
-import { ArrowLeft, ChevronLeft, ChevronRight, Printer } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, FileDown, Printer } from 'lucide-react';
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useMe } from '@/auth/session';
@@ -14,10 +15,10 @@ import { FormError } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Switch, Toggle } from '@/components/ui/controls';
 import { useTracker } from '@/habits/queries';
-import { indexLogs } from '@/habits/rules';
+import { downloadFile } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
-import { weekMonthLabel, WeeklySheet } from '@/print/weekly-sheet';
-import '@/print/sheet.css';
+import { weekMonthLabel, WeeklySheet } from '@weekly-habits/print';
+import '@weekly-habits/print/sheet.css';
 
 const A4_LANDSCAPE_PX = 1123; // 297mm at 96 dpi
 
@@ -54,6 +55,25 @@ export function PrintPage() {
   const tracker = useTracker(monday, addDays(monday, 6));
   const logs = useMemo(() => indexLogs(tracker.data?.logs ?? []), [tracker.data]);
   const selected = me.profiles.filter((p) => selectedIds.includes(p.id));
+
+  const [downloading, setDownloading] = useState(false);
+  const [pdfError, setPdfError] = useState<string | null>(null);
+  const downloadPdf = async () => {
+    setPdfError(null);
+    setDownloading(true);
+    try {
+      const query = new URLSearchParams({
+        week: monday,
+        profileIds: selected.map((p) => p.id).join(','),
+        filled: String(filled),
+      });
+      await downloadFile(`/print/pdf?${query}`, 'calendar.pdf');
+    } catch (e) {
+      setPdfError(errorMessage(e));
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   const update = (next: { week?: string; profiles?: string[]; filled?: boolean }) => {
     const p = new URLSearchParams(params);
@@ -130,18 +150,27 @@ export function PrintPage() {
               label="Cu bifările din aplicație"
             />
           </div>
-          <Button
-            className="ml-auto"
-            onClick={() => window.print()}
-            disabled={selected.length === 0 || tracker.isPending}
-          >
-            <Printer className="size-5" aria-hidden /> Printează
-          </Button>
+          <div className="ml-auto flex gap-2">
+            <Button
+              variant="secondary"
+              onClick={() => void downloadPdf()}
+              loading={downloading}
+              disabled={selected.length === 0}
+            >
+              <FileDown className="size-5" aria-hidden /> PDF
+            </Button>
+            <Button
+              onClick={() => window.print()}
+              disabled={selected.length === 0 || tracker.isPending}
+            >
+              <Printer className="size-5" aria-hidden /> Printează
+            </Button>
+          </div>
         </div>
       </div>
 
       <div className="no-print mx-auto max-w-5xl px-4 pt-4">
-        <FormError message={tracker.error ? errorMessage(tracker.error) : null} />
+        <FormError message={tracker.error ? errorMessage(tracker.error) : pdfError} />
         {selected.length === 0 && (
           <p className="text-center text-ink-soft">Alege cel puțin o persoană.</p>
         )}

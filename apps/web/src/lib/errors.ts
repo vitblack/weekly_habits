@@ -3,6 +3,7 @@ import { ApiError } from './api';
 const MESSAGES: Record<string, string> = {
   EMAIL_TAKEN: 'Există deja un cont cu acest email.',
   INVALID_CREDENTIALS: 'Email sau parolă greșită.',
+  PDF_UNAVAILABLE: 'PDF-ul nu poate fi generat acum. Folosește butonul Printează.',
   WRONG_PASSWORD: 'Parola actuală nu este corectă.',
   INVALID_PIN: 'PIN greșit. Mai încearcă o dată.',
   PIN_LOCKED:

@@ -2,14 +2,18 @@ import {
   addDays,
   countsTowardDay,
   currentStreak,
+  indexLogs,
   isLoggableOn,
   isScheduledOn,
+  logsOf,
   startOfIsoWeek,
   startOfMonth,
   todayInTimeZone,
+  toRule,
   weekdayIndex,
   weekProgress,
   type HabitDto,
+  type LogIndex,
   type UserDto,
 } from '@weekly-habits/shared';
 import { ChevronLeft, ChevronRight, PartyPopper, Plus, Target } from 'lucide-react';
@@ -25,7 +29,6 @@ import { Toggle } from '@/components/ui/controls';
 import { useToast } from '@/components/ui/toast';
 import { formatDate, MONTHS, WEEKDAY_LONG } from '@/habits/describe';
 import { useCheckIn, useTracker } from '@/habits/queries';
-import { indexLogs, logsOf, toRule, type LogIndex } from '@/habits/rules';
 import { cn } from '@/lib/cn';
 import { errorMessage } from '@/lib/errors';
 import { HabitCard } from './habit-card';

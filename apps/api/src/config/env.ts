@@ -20,6 +20,11 @@ const envSchema = z.object({
     .enum(['true', 'false'])
     .default('true')
     .transform((v) => v === 'true'),
+  /**
+   * Chromium for PDFs. Unset: the locally installed Google Chrome. In a container,
+   * e.g. /usr/bin/chromium.
+   */
+  CHROMIUM_PATH: z.string().min(1).optional(),
   /** Web Push keys (`pnpm --filter @weekly-habits/api vapid`); push is off without them. */
   VAPID_PUBLIC_KEY: z.string().min(1).optional(),
   VAPID_PRIVATE_KEY: z.string().min(1).optional(),

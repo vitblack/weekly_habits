@@ -9,7 +9,7 @@ import { Card } from '@/components/ui/card';
 import { Dialog } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { api } from '@/lib/api';
+import { api, downloadFile } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { CardTitle } from './card-title';
 
@@ -35,14 +35,7 @@ export function PrivacyCard() {
     setError(null);
     setExporting(true);
     try {
-      const data = await api<unknown>('/me/export');
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `deprinderi-${todayInTimeZone(me.user.timezone)}.json`;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      await downloadFile('/me/export', `deprinderi-${todayInTimeZone(me.user.timezone)}.json`);
     } catch (e) {
       setError(errorMessage(e));
     } finally {

@@ -1,11 +1,9 @@
-import {
-  weekdaysToMask,
-  type HabitDto,
-  type HabitLogDto,
-  type HabitRule,
-  type LogStatus,
-} from '@weekly-habits/shared';
+import type { HabitDto, HabitLogDto } from './api-types.js';
+import type { LogStatus } from './habit.js';
+import type { HabitRule } from './recurrence.js';
+import { weekdaysToMask } from './weekdays.js';
 
+/** The scheduling rule of a habit as clients receive it. */
 export function toRule(habit: HabitDto): HabitRule {
   return {
     kind: habit.kind,

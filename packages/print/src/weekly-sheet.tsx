@@ -4,17 +4,34 @@ import {
   isoWeek,
   isScheduledOn,
   isWithinRange,
+  logsOf,
   startOfMonth,
+  toRule,
   weekDates,
   type HabitDto,
   type LocalDate,
+  type LogIndex,
   type LogStatus,
   type UserDto,
 } from '@weekly-habits/shared';
 import type { CSSProperties } from 'react';
-import { MONTHS, WEEKDAY_LETTER, WEEKDAY_LONG } from '@/habits/describe';
-import { logsOf, toRule, type LogIndex } from '@/habits/rules';
 
+const MONTHS = [
+  'ianuarie',
+  'februarie',
+  'martie',
+  'aprilie',
+  'mai',
+  'iunie',
+  'iulie',
+  'august',
+  'septembrie',
+  'octombrie',
+  'noiembrie',
+  'decembrie',
+];
+const WEEKDAY_LONG = ['Luni', 'Marți', 'Miercuri', 'Joi', 'Vineri', 'Sâmbătă', 'Duminică'];
+const WEEKDAY_LETTER = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 const MONTHS_SHORT = [
   'ian.',
   'feb.',
