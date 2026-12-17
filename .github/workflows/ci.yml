@@ -36,6 +36,4 @@ jobs:
       - run: pnpm turbo run build typecheck lint test
       - name: API e2e tests
         working-directory: apps/api
-        run: |
-          pnpm exec prisma migrate deploy
-          pnpm test:e2e
+        run: pnpm test:e2e

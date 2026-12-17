@@ -1,0 +1,95 @@
+import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
+import type { loginSchema, registerSchema } from '@weekly-habits/shared';
+import type { z } from 'zod';
+import { Prisma } from '../generated/prisma/client.js';
+import { generateFamilyCode } from '../family/family-code.js';
+import { MeService } from '../me/me.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { hashSecret, verifySecret } from './password.js';
+import { TokensService } from './tokens.service.js';
+import type { AuthUser } from '../common/auth-user.js';
+
+export interface Session {
+  accessToken: string;
+  refreshToken: string;
+  refreshExpiresAt: Date;
+  me: Awaited<ReturnType<MeService['getMe']>>;
+}
+
+// Hash of a random string: lets a login for an unknown email take as long as a real one.
+const DUMMY_HASH = hashSecret('timing-equaliser');
+
+@Injectable()
+export class AuthService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly tokens: TokensService,
+    private readonly meService: MeService,
+  ) {}
+
+  async register(input: z.output<typeof registerSchema>): Promise<Session> {
+    const passwordHash = await hashSecret(input.password);
+    try {
+      const user = await this.prisma.$transaction(async (tx) => {
+        const created = await tx.user.create({
+          data: {
+            kind: 'ADULT',
+            name: input.name,
+            email: input.email,
+            passwordHash,
+            timezone: input.timezone,
+            locale: input.locale,
+          },
+        });
+        if (input.accountType === 'FAMILY') {
+          await tx.family.create({
+            data: {
+              name: `Familia ${input.name}`,
+              code: generateFamilyCode(),
+              members: { create: { userId: created.id, role: 'OWNER' } },
+            },
+          });
+        }
+        return created;
+      });
+      return this.startSession(user);
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw new ConflictException('EMAIL_TAKEN');
+      }
+      throw error;
+    }
+  }
+
+  async login(input: z.output<typeof loginSchema>): Promise<Session> {
+    const user = await this.prisma.user.findUnique({ where: { email: input.email } });
+    const valid = await verifySecret(input.password, user?.passwordHash ?? (await DUMMY_HASH));
+    if (!user || !user.passwordHash || !valid)
+      throw new UnauthorizedException('INVALID_CREDENTIALS');
+    return this.startSession(user);
+  }
+
+  async refresh(refreshToken: string): Promise<Session> {
+    const rotated = await this.tokens.rotateRefresh(refreshToken);
+    return {
+      accessToken: await this.tokens.signAccess(rotated.user),
+      refreshToken: rotated.token,
+      refreshExpiresAt: rotated.expiresAt,
+      me: await this.meService.getMe(rotated.user.id),
+    };
+  }
+
+  logout(refreshToken: string): Promise<void> {
+    return this.tokens.revokeRefresh(refreshToken);
+  }
+
+  async startSession(user: AuthUser): Promise<Session> {
+    const refresh = await this.tokens.issueRefresh(user.id);
+    return {
+      accessToken: await this.tokens.signAccess(user),
+      refreshToken: refresh.token,
+      refreshExpiresAt: refresh.expiresAt,
+      me: await this.meService.getMe(user.id),
+    };
+  }
+}
