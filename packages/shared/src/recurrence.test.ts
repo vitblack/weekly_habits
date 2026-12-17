@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { LogStatus } from './habit.js';
-import { currentStreak, isScheduledOn, weekProgress, type HabitRule } from './recurrence.js';
+import {
+  currentStreak,
+  isLoggableOn,
+  isScheduledOn,
+  weekProgress,
+  type HabitRule,
+} from './recurrence.js';
 import { weekdaysToMask } from './weekdays.js';
 
 const base: HabitRule = {
@@ -108,5 +114,20 @@ describe('currentStreak', () => {
       '2026-12-14': 'DONE', // week 51, in progress
     });
     expect(currentStreak(thrice, l, '2026-12-17')).toBe(2);
+  });
+});
+
+describe('isLoggableOn', () => {
+  it('follows the schedule for daily habits', () => {
+    expect(isLoggableOn(base, '2026-12-14')).toBe(true);
+    expect(isLoggableOn(base, '2026-11-30')).toBe(false);
+  });
+
+  it('logs monthly goals on the first of a month in range', () => {
+    const goal = { ...base, kind: 'MONTHLY_GOAL' as const, startDate: '2026-12-10' };
+    expect(isLoggableOn(goal, '2026-12-01')).toBe(true); // goal starts mid-month
+    expect(isLoggableOn(goal, '2026-12-14')).toBe(false); // not the first
+    expect(isLoggableOn(goal, '2026-11-01')).toBe(false); // before the start
+    expect(isLoggableOn({ ...goal, endedOn: '2026-12-10' }, '2026-12-01')).toBe(false);
   });
 });

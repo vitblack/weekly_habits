@@ -2,6 +2,7 @@ import {
   addDays,
   compareLocalDates,
   startOfIsoWeek,
+  startOfMonth,
   weekDates,
   weekdayIndex,
   type LocalDate,
@@ -48,6 +49,18 @@ export function isScheduledOn(rule: HabitRule, date: LocalDate): boolean {
     case 'MONTHLY_GOAL':
       return false;
   }
+}
+
+/**
+ * Whether a check-in may be recorded on `date`. Monthly goals are ticked once per
+ * month, on the first of the month, when any day of that month is in range.
+ */
+export function isLoggableOn(rule: HabitRule, date: LocalDate): boolean {
+  if (rule.kind !== 'MONTHLY_GOAL') return isScheduledOn(rule, date);
+  if (date !== startOfMonth(date)) return false;
+  const monthEnd = addDays(startOfMonth(addDays(date, 31)), -1);
+  const firstDay = compareLocalDates(rule.startDate, date) > 0 ? rule.startDate : date;
+  return compareLocalDates(firstDay, monthEnd) <= 0 && isWithinRange(rule, firstDay);
 }
 
 /** How many check-ins make a week complete. */

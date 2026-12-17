@@ -86,3 +86,24 @@ export const checkInSchema = z.object({
   status: z.enum(LOG_STATUSES).default('DONE'),
 });
 export type CheckInInput = z.input<typeof checkInSchema>;
+
+/** Comma-separated profile ids; absent means every profile the caller manages. */
+const profileIdsParam = z
+  .string()
+  .optional()
+  .transform((v) => (v ? v.split(',').filter(Boolean) : undefined))
+  .pipe(z.array(z.uuid()).optional());
+
+export const profileFilterSchema = z.object({ profileIds: profileIdsParam });
+
+/** Habits and check-ins for some profiles over a date range (at most ~2 months). */
+export const trackerQuerySchema = z
+  .object({ from: localDateSchema, to: localDateSchema, profileIds: profileIdsParam })
+  .refine((q) => q.from <= q.to, { message: 'from după to', path: ['to'] })
+  .refine((q) => (Date.parse(q.to) - Date.parse(q.from)) / 86_400_000 <= 62, {
+    message: 'Interval prea mare (max. 62 de zile)',
+    path: ['to'],
+  });
+export type TrackerQuery = z.output<typeof trackerQuerySchema>;
+
+export const deleteCheckInSchema = checkInSchema.pick({ userId: true, date: true });

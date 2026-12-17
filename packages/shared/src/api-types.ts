@@ -65,3 +65,8 @@ export interface HabitLogDto {
   date: LocalDate;
   status: LogStatus;
 }
+
+export interface TrackerDto {
+  habits: HabitDto[];
+  logs: HabitLogDto[];
+}
