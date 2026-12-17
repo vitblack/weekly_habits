@@ -7,7 +7,7 @@ import {
   type UserDto,
 } from '@weekly-habits/shared';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { WeeklySheet } from './weekly-sheet.js';
+import { WeeklySheet, type SheetLocale } from './weekly-sheet.js';
 
 let css: string | undefined;
 const sheetCss = () => (css ??= readFileSync(new URL('./sheet.css', import.meta.url), 'utf8'));
@@ -21,6 +21,7 @@ export interface SheetsInput {
   logs: HabitLogDto[];
   monday: LocalDate;
   filled: boolean;
+  locale?: SheetLocale;
 }
 
 /** A complete HTML document with one A4 landscape page per profile, ready to print to PDF. */
@@ -30,6 +31,7 @@ export function renderSheetsDocument({
   logs,
   monday,
   filled,
+  locale = 'ro',
 }: SheetsInput): string {
   const index = indexLogs(logs);
   const body = renderToStaticMarkup(
@@ -43,16 +45,17 @@ export function renderSheetsDocument({
             logs={index}
             monday={monday}
             filled={filled}
+            locale={locale}
           />
         ))}
       </div>
     </div>,
   );
   return `<!doctype html>
-<html lang="ro">
+<html lang="${locale}">
 <head>
 <meta charset="utf-8">
-<title>Calendar săptămânal</title>
+<title>${locale === 'en' ? 'Weekly planner' : 'Calendar săptămânal'}</title>
 <link rel="stylesheet" href="${FONTS}">
 <style>body{margin:0}${sheetCss()}</style>
 </head>

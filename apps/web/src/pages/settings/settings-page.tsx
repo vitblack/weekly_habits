@@ -15,12 +15,14 @@ import { CardTitle } from './card-title';
 import { PasswordCard } from './password-card';
 import { PrivacyCard } from './privacy-card';
 import { ProfileCard } from './profile-card';
+import { useT } from '@/i18n';
 
 export function SettingsPage() {
   const me = useMe();
+  const t = useT();
   return (
     <section className="mx-auto flex max-w-lg flex-col gap-6">
-      <h1 className="text-3xl font-extrabold">Setări</h1>
+      <h1 className="text-3xl font-extrabold">{t.settings.title}</h1>
       <ProfileCard />
       <DeviceCard />
       <PreferencesCard />
@@ -33,6 +35,7 @@ export function SettingsPage() {
 function DeviceCard() {
   const push = usePushDevice();
   const toast = useToast();
+  const p = useT().push;
   const [error, setError] = useState<string | null>(null);
 
   const attempt = async (action: () => Promise<unknown>) => {
@@ -49,7 +52,7 @@ function DeviceCard() {
     try {
       const { sent } = await push.sendTest();
       toast({
-        message: sent ? 'Am trimis o notificare de test.' : 'Nu am găsit niciun dispozitiv.',
+        message: sent ? p.testSent : p.noDevice,
       });
     } catch (e) {
       setError(errorMessage(e));
@@ -58,56 +61,45 @@ function DeviceCard() {
 
   let body: ReactNode;
   if (push.loading) {
-    body = <p className="text-ink-soft">Se verifică…</p>;
+    body = <p className="text-ink-soft">{p.checking}</p>;
   } else if (!push.available) {
-    body = <p className="text-ink-soft">Notificările nu sunt încă disponibile pe acest server.</p>;
+    body = <p className="text-ink-soft">{p.unavailable}</p>;
   } else if (push.support === 'needs-install') {
     body = (
       <div className="flex flex-col gap-3 text-ink-soft">
-        <p>
-          Pe iPhone și iPad, notificările merg doar din aplicația adăugată pe ecranul principal:
-        </p>
+        <p>{p.iosIntro}</p>
         <ol className="flex flex-col gap-2">
           <li className="flex items-center gap-2">
             <Share className="size-5 shrink-0 text-brand-500" aria-hidden />
-            Apasă <strong className="text-ink">Distribuie</strong> în Safari.
+            {p.iosShare}
           </li>
           <li className="flex items-center gap-2">
             <SquarePlus className="size-5 shrink-0 text-brand-500" aria-hidden />
-            Alege <strong className="text-ink">Adaugă pe ecranul principal</strong>.
+            {p.iosAdd}
           </li>
           <li className="flex items-center gap-2">
             <Bell className="size-5 shrink-0 text-brand-500" aria-hidden />
-            Deschide Deprinderi de acolo și revino aici.
+            {p.iosOpen}
           </li>
         </ol>
       </div>
     );
   } else if (push.support === 'unsupported') {
-    body = (
-      <p className="text-ink-soft">
-        Browserul acesta nu primește notificări. Încearcă Chrome, Edge, Firefox sau Safari.
-      </p>
-    );
+    body = <p className="text-ink-soft">{p.unsupported}</p>;
   } else if (push.permission === 'denied') {
-    body = (
-      <p className="text-ink-soft">
-        Notificările sunt blocate pentru acest site. Permite-le din setările browserului (iconița de
-        lângă adresă), apoi reîncarcă pagina.
-      </p>
-    );
+    body = <p className="text-ink-soft">{p.blocked}</p>;
   } else if (push.subscribed) {
     body = (
       <div className="flex flex-col gap-4">
         <p className="flex items-center gap-2 font-bold text-success-600">
-          <Bell className="size-5" aria-hidden /> Pornite pe acest dispozitiv
+          <Bell className="size-5" aria-hidden /> {p.on}
         </p>
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" onClick={() => void sendTest()}>
-            <Send className="size-4" aria-hidden /> Trimite un test
+            <Send className="size-4" aria-hidden /> {p.sendTest}
           </Button>
           <Button variant="ghost" loading={push.busy} onClick={() => void attempt(push.disable)}>
-            <BellOff className="size-4" aria-hidden /> Oprește
+            <BellOff className="size-4" aria-hidden /> {p.turnOff}
           </Button>
         </div>
       </div>
@@ -115,11 +107,9 @@ function DeviceCard() {
   } else {
     body = (
       <div className="flex flex-col items-start gap-4">
-        <p className="text-ink-soft">
-          Primești reamintirile direct pe acest dispozitiv, chiar dacă aplicația e închisă.
-        </p>
+        <p className="text-ink-soft">{p.offBody}</p>
         <Button loading={push.busy} onClick={() => void attempt(push.enable)}>
-          <Bell className="size-4" aria-hidden /> Pornește notificările
+          <Bell className="size-4" aria-hidden /> {p.turnOnLong}
         </Button>
       </div>
     );
@@ -127,9 +117,7 @@ function DeviceCard() {
 
   return (
     <Card className="flex flex-col gap-4 p-6">
-      <CardTitle icon={<Bell className="size-5" aria-hidden />}>
-        Notificări pe acest dispozitiv
-      </CardTitle>
+      <CardTitle icon={<Bell className="size-5" aria-hidden />}>{p.deviceTitle}</CardTitle>
       {body}
       <FormError message={error} />
     </Card>
@@ -139,6 +127,7 @@ function DeviceCard() {
 function PreferencesCard() {
   const me = useMe();
   const { setMe } = useSession();
+  const p = useT().push;
   const [error, setError] = useState<string | null>(null);
   const settings = me.notifications;
   const isChild = me.user.kind === 'CHILD';
@@ -156,10 +145,10 @@ function PreferencesCard() {
 
   return (
     <Card className="flex flex-col gap-5 p-6">
-      <CardTitle icon={<Moon className="size-5" aria-hidden />}>Ce primești</CardTitle>
+      <CardTitle icon={<Moon className="size-5" aria-hidden />}>{p.whatYouGet}</CardTitle>
       <Switch
-        label="Reamintiri"
-        description="La orele alese pentru fiecare deprindere, dacă nu e bifată încă."
+        label={p.reminders}
+        description={p.remindersHint}
         checked={settings.remindersEnabled}
         onChange={(remindersEnabled) => void save({ remindersEnabled })}
       />
@@ -167,18 +156,14 @@ function PreferencesCard() {
         <>
           <hr className="border-line" />
           <Switch
-            label="Rezumatul serii"
-            description={
-              hasChildren
-                ? 'Ce a mai rămas nebifat azi, la tine și la copii.'
-                : 'Ce a mai rămas nebifat azi.'
-            }
+            label={p.summary}
+            description={hasChildren ? p.summaryHintFamily : p.summaryHint}
             checked={settings.summaryEnabled}
             onChange={(summaryEnabled) => void save({ summaryEnabled })}
           />
           {settings.summaryEnabled && (
             <label className="flex items-center justify-between gap-4">
-              <span className="font-semibold text-ink-soft">Ora rezumatului</span>
+              <span className="font-semibold text-ink-soft">{p.summaryTime}</span>
               <Input
                 type="time"
                 className="w-32"
@@ -191,8 +176,8 @@ function PreferencesCard() {
           )}
           <hr className="border-line" />
           <Switch
-            label="Ore de liniște"
-            description="Fără notificări în acest interval, de exemplu noaptea."
+            label={p.quiet}
+            description={p.quietHint}
             checked={settings.quietHours !== null}
             onChange={(on) =>
               void save({ quietHours: on ? { start: '22:00', end: '07:00' } : null })
@@ -201,7 +186,7 @@ function PreferencesCard() {
           {settings.quietHours && (
             <div className="flex flex-wrap items-center gap-3">
               <label className="flex items-center gap-2">
-                <span className="font-semibold text-ink-soft">De la</span>
+                <span className="font-semibold text-ink-soft">{p.from}</span>
                 <Input
                   type="time"
                   className="w-32"
@@ -213,7 +198,7 @@ function PreferencesCard() {
                 />
               </label>
               <label className="flex items-center gap-2">
-                <span className="font-semibold text-ink-soft">până la</span>
+                <span className="font-semibold text-ink-soft">{p.to}</span>
                 <Input
                   type="time"
                   className="w-32"

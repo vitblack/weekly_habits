@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { pinSchema, PROFILE_COLORS, type MeDto, type UserDto } from '@weekly-habits/shared';
+import { pinSchema, PROFILE_COLORS, V, type MeDto, type UserDto } from '@weekly-habits/shared';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -10,18 +10,19 @@ import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { api } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
+import { useT } from '@/i18n';
 
 const currentYear = new Date().getFullYear();
 
 const formSchema = (isNew: boolean) =>
   z.object({
-    name: z.string().trim().min(1, 'Numele este obligatoriu').max(40),
+    name: z.string().trim().min(1, V.nameRequired).max(40),
     birthYear: z
       .string()
       .trim()
       .refine(
         (v) => v === '' || (/^\d{4}$/.test(v) && +v >= currentYear - 25 && +v <= currentYear),
-        'An invalid',
+        V.birthYear,
       ),
     accentColor: z.string(),
     pin: isNew ? pinSchema : z.union([z.literal(''), pinSchema]),
@@ -37,6 +38,7 @@ interface ChildFormProps {
 
 export function ChildForm({ child, usedColors, onSaved, onCancel }: ChildFormProps) {
   const isNew = !child;
+  const t = useT();
   const [error, setError] = useState<string | null>(null);
   const { register, control, handleSubmit, formState } = useForm<FormValues>({
     resolver: zodResolver(formSchema(isNew)),
@@ -72,10 +74,10 @@ export function ChildForm({ child, usedColors, onSaved, onCancel }: ChildFormPro
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
       <FormError message={error} />
-      <Field label="Prenume" error={formState.errors.name?.message}>
+      <Field label={t.family.firstName} error={formState.errors.name?.message}>
         <Input autoComplete="off" {...register('name')} />
       </Field>
-      <Field label="Anul nașterii (opțional)" error={formState.errors.birthYear?.message}>
+      <Field label={t.family.birthYear} error={formState.errors.birthYear?.message}>
         <Input
           inputMode="numeric"
           placeholder={String(currentYear - 10)}
@@ -88,12 +90,8 @@ export function ChildForm({ child, usedColors, onSaved, onCancel }: ChildFormPro
         render={({ field }) => <ColorPicker value={field.value} onChange={field.onChange} />}
       />
       <Field
-        label={isNew ? 'PIN' : 'PIN nou (opțional)'}
-        hint={
-          isNew
-            ? '4–6 cifre. Copilul îl folosește ca să intre.'
-            : 'Lasă gol ca să păstrezi PIN-ul actual.'
-        }
+        label={isNew ? t.family.pin : t.family.newPin}
+        hint={isNew ? t.family.pinHint : t.family.keepPinHint}
         error={formState.errors.pin?.message}
       >
         <Input
@@ -106,10 +104,10 @@ export function ChildForm({ child, usedColors, onSaved, onCancel }: ChildFormPro
       </Field>
       <div className="mt-2 flex gap-3">
         <Button type="button" variant="secondary" className="flex-1" onClick={onCancel}>
-          Renunță
+          {t.common.cancel}
         </Button>
         <Button type="submit" className="flex-1" loading={formState.isSubmitting}>
-          {isNew ? 'Adaugă' : 'Salvează'}
+          {isNew ? t.common.add : t.common.save}
         </Button>
       </div>
     </form>

@@ -1,0 +1,56 @@
+import { section } from '../section';
+
+export const stats = section({
+  ro: {
+    title: 'Progres',
+    thisWeek: 'Săptămâna aceasta',
+    inProgress: 'în curs',
+    lastFourWeeks: 'Ultimele 4 săptămâni',
+    totalDone: 'Bifări în total',
+    formedCount: 'Deprinderi formate',
+    noData: (name: string) =>
+      `Încă nu sunt date pentru ${name}. Progresul apare după primele bifări.`,
+    chartTitle: 'Cât s-a făcut în fiecare săptămână',
+    chartSubtitle: (weeks: number) =>
+      `Ultimele ${weeks} săptămâni. Coloana deschisă e săptămâna în curs.`,
+    byHabit: 'Pe deprinderi',
+    lastFourWeeksNote: 'Ultimele 4 săptămâni.',
+    doneOf: (done: number, total: number) => `${done} din ${total}`,
+    inARow: (streak: string) => `${streak} la rând`,
+    formedTitle: 'Deprinderi formate',
+    formedEmpty:
+      'Când o deprindere devine obișnuință, marcheaz-o „formată” din lista de deprinderi. Va apărea aici.',
+    formedOn: (date: string) => `Formată pe ${date}`,
+    after: (duration: string) => `după ${duration}`,
+    now: 'acum',
+    nothingDue: 'nimic programat',
+    tableToggle: 'Vezi ca tabel',
+    tableWeek: 'Săptămâna',
+    tableDone: 'Făcute',
+  },
+  en: {
+    title: 'Progress',
+    thisWeek: 'This week',
+    inProgress: 'in progress',
+    lastFourWeeks: 'Last 4 weeks',
+    totalDone: 'Total check-ins',
+    formedCount: 'Formed habits',
+    noData: (name: string) => `No data for ${name} yet. Progress shows up after the first ticks.`,
+    chartTitle: 'How much got done each week',
+    chartSubtitle: (weeks: number) =>
+      `The last ${weeks} weeks. The light column is the current week.`,
+    byHabit: 'By habit',
+    lastFourWeeksNote: 'The last 4 weeks.',
+    doneOf: (done: number, total: number) => `${done} of ${total}`,
+    inARow: (streak: string) => `${streak} in a row`,
+    formedTitle: 'Formed habits',
+    formedEmpty: 'When a habit sticks, mark it “formed” in the habit list. It will show up here.',
+    formedOn: (date: string) => `Formed on ${date}`,
+    after: (duration: string) => `after ${duration}`,
+    now: 'now',
+    nothingDue: 'nothing scheduled',
+    tableToggle: 'Show as a table',
+    tableWeek: 'Week',
+    tableDone: 'Done',
+  },
+});

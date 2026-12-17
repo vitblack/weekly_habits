@@ -16,45 +16,112 @@ import {
 } from '@weekly-habits/shared';
 import type { CSSProperties } from 'react';
 
-const MONTHS = [
-  'ianuarie',
-  'februarie',
-  'martie',
-  'aprilie',
-  'mai',
-  'iunie',
-  'iulie',
-  'august',
-  'septembrie',
-  'octombrie',
-  'noiembrie',
-  'decembrie',
-];
-const WEEKDAY_LONG = ['Luni', 'Marți', 'Miercuri', 'Joi', 'Vineri', 'Sâmbătă', 'Duminică'];
-const WEEKDAY_LETTER = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
-const MONTHS_SHORT = [
-  'ian.',
-  'feb.',
-  'mar.',
-  'apr.',
-  'mai',
-  'iun.',
-  'iul.',
-  'aug.',
-  'sep.',
-  'oct.',
-  'nov.',
-  'dec.',
-];
-const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+export type SheetLocale = 'ro' | 'en';
+
+const LABELS = {
+  ro: {
+    months: [
+      'Ianuarie',
+      'Februarie',
+      'Martie',
+      'Aprilie',
+      'Mai',
+      'Iunie',
+      'Iulie',
+      'August',
+      'Septembrie',
+      'Octombrie',
+      'Noiembrie',
+      'Decembrie',
+    ],
+    monthsShort: [
+      'ian.',
+      'feb.',
+      'mar.',
+      'apr.',
+      'mai',
+      'iun.',
+      'iul.',
+      'aug.',
+      'sep.',
+      'oct.',
+      'nov.',
+      'dec.',
+    ],
+    weekdays: ['Luni', 'Marți', 'Miercuri', 'Joi', 'Vineri', 'Sâmbătă', 'Duminică'],
+    weekdayLetters: ['L', 'M', 'M', 'J', 'V', 'S', 'D'],
+    dayMonth: (day: number, month: string) => `${day} ${month}`,
+    eyebrow: 'Calendar săptămânal',
+    title: 'Sarcinile mele ale săptămânii',
+    month: 'Luna',
+    week: 'Săptămâna',
+    weekNumber: (n: number) => `nr. ${n}`,
+    age: (n: number) => `${n} ani`,
+    goalsEyebrow: 'Țintește sus',
+    goals: 'Obiectivele lunii',
+    dailies: 'Dailies',
+    dailiesHead: 'Obiceiurile mele zilnice',
+    timesPerWeek: (n: number) => ` (${n}× pe săpt.)`,
+    ifNeeded: ' (dacă este nevoie)',
+    foot: '★ sarcină specială • bifează fiecare căsuță când termini',
+  },
+  en: {
+    months: [
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
+    ],
+    monthsShort: [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ],
+    weekdays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+    weekdayLetters: ['M', 'T', 'W', 'T', 'F', 'S', 'S'],
+    dayMonth: (day: number, month: string) => `${month} ${day}`,
+    eyebrow: 'Weekly planner',
+    title: 'My tasks this week',
+    month: 'Month',
+    week: 'Week',
+    weekNumber: (n: number) => `no. ${n}`,
+    age: (n: number) => `${n} years old`,
+    goalsEyebrow: 'Aim high',
+    goals: 'Goals for the month',
+    dailies: 'Dailies',
+    dailiesHead: 'My daily habits',
+    timesPerWeek: (n: number) => ` (${n}× a week)`,
+    ifNeeded: ' (if needed)',
+    foot: '★ special task • tick each box when you finish',
+  },
+} satisfies Record<SheetLocale, unknown>;
+
 const monthOf = (d: LocalDate) => Number(d.slice(5, 7)) - 1;
 
 /** "Decembrie 2026", or "Decembrie/Ianuarie 2027" when the week spans two months. */
-export function weekMonthLabel(monday: LocalDate): string {
+export function weekMonthLabel(monday: LocalDate, locale: SheetLocale = 'ro'): string {
+  const { months } = LABELS[locale];
   const sunday = addDays(monday, 6);
-  const first = capitalize(MONTHS[monthOf(monday)]!);
+  const first = months[monthOf(monday)]!;
   if (monthOf(monday) === monthOf(sunday)) return `${first} ${monday.slice(0, 4)}`;
-  return `${first}/${capitalize(MONTHS[monthOf(sunday)]!)} ${sunday.slice(0, 4)}`;
+  return `${first}/${months[monthOf(sunday)]!} ${sunday.slice(0, 4)}`;
 }
 
 interface WeeklySheetProps {
@@ -64,10 +131,19 @@ interface WeeklySheetProps {
   monday: LocalDate;
   /** Fill in the boxes already ticked in the app; otherwise a blank sheet to tick by hand. */
   filled: boolean;
+  locale?: SheetLocale;
 }
 
 /** One A4 landscape page: the printed weekly calendar for one person. */
-export function WeeklySheet({ profile, habits, logs, monday, filled }: WeeklySheetProps) {
+export function WeeklySheet({
+  profile,
+  habits,
+  logs,
+  monday,
+  filled,
+  locale = 'ro',
+}: WeeklySheetProps) {
+  const L = LABELS[locale];
   const days = weekDates(monday);
   const mine = habits.filter((h) => h.assigneeIds.includes(profile.id));
   const activeInWeek = (h: HabitDto) => days.some((d) => isWithinRange(toRule(h), d));
@@ -101,20 +177,20 @@ export function WeeklySheet({ profile, habits, logs, monday, filled }: WeeklyShe
     <div className="page" style={style} data-profile={profile.name}>
       <div className="head">
         <div className="head-name">
-          <div className="head-eyebrow">Calendar săptămânal</div>
+          <div className="head-eyebrow">{L.eyebrow}</div>
           <h1>{profile.name}</h1>
-          {age !== null && <div className="age">{age} ani</div>}
+          {age !== null && <div className="age">{L.age(age)}</div>}
         </div>
         <div className="head-meta">
-          <div className="head-title">Sarcinile mele ale săptămânii</div>
+          <div className="head-title">{L.title}</div>
           <div className="head-fields">
             <div className="field">
-              <span>Luna</span>
-              <span className="filled">{weekMonthLabel(monday)}</span>
+              <span>{L.month}</span>
+              <span className="filled">{weekMonthLabel(monday, locale)}</span>
             </div>
             <div className="field week">
-              <span>Săptămâna</span>
-              <span className="filled">nr. {isoWeek(monday).week}</span>
+              <span>{L.week}</span>
+              <span className="filled">{L.weekNumber(isoWeek(monday).week)}</span>
             </div>
           </div>
         </div>
@@ -127,9 +203,9 @@ export function WeeklySheet({ profile, habits, logs, monday, filled }: WeeklyShe
             return (
               <div key={date} className={`day${i >= 5 ? ' weekend' : ''}`}>
                 <div className="day-head">
-                  <div className="dn">{WEEKDAY_LONG[i]}</div>
+                  <div className="dn">{L.weekdays[i]}</div>
                   <div className="dd">
-                    {Number(date.slice(8))} {MONTHS_SHORT[monthOf(date)]}
+                    {L.dayMonth(Number(date.slice(8)), L.monthsShort[monthOf(date)]!)}
                   </div>
                 </div>
                 {tasks.length > 0 && (
@@ -154,8 +230,8 @@ export function WeeklySheet({ profile, habits, logs, monday, filled }: WeeklyShe
         </div>
         <div className="goals">
           <div className="goals-head">
-            <div className="ge">Țintește sus</div>
-            <div className="gt">Obiectivele lunii</div>
+            <div className="ge">{L.goalsEyebrow}</div>
+            <div className="gt">{L.goals}</div>
           </div>
           <ul className="goals-list">
             {goals.map(({ habit, month }) => (
@@ -177,7 +253,7 @@ export function WeeklySheet({ profile, habits, logs, monday, filled }: WeeklyShe
 
       {dailies.length > 0 && (
         <div className="dailies">
-          <div className="dailies-title">Dailies</div>
+          <div className="dailies-title">{L.dailies}</div>
           <table className="dtbl">
             <colgroup>
               <col className="c-name" />
@@ -187,8 +263,8 @@ export function WeeklySheet({ profile, habits, logs, monday, filled }: WeeklyShe
             </colgroup>
             <thead>
               <tr>
-                <th className="h-name">Obiceiurile mele zilnice</th>
-                {WEEKDAY_LETTER.map((letter, i) => (
+                <th className="h-name">{L.dailiesHead}</th>
+                {L.weekdayLetters.map((letter, i) => (
                   <th key={i} className={`h-day${i >= 5 ? ' weekend' : ''}`}>
                     {letter}
                   </th>
@@ -201,9 +277,9 @@ export function WeeklySheet({ profile, habits, logs, monday, filled }: WeeklyShe
                   <td className="t-name">
                     {h.title}
                     {h.kind === 'TIMES_PER_WEEK' && (
-                      <span className="opt"> ({h.timesPerWeek}× pe săpt.)</span>
+                      <span className="opt">{L.timesPerWeek(h.timesPerWeek ?? 1)}</span>
                     )}
-                    {h.optional && <span className="opt"> (dacă este nevoie)</span>}
+                    {h.optional && <span className="opt">{L.ifNeeded}</span>}
                   </td>
                   {days.map((date, i) => {
                     const due = isScheduledOn(toRule(h), date);
@@ -223,7 +299,7 @@ export function WeeklySheet({ profile, habits, logs, monday, filled }: WeeklyShe
         </div>
       )}
 
-      <div className="foot">★ sarcină specială • bifează fiecare căsuță când termini</div>
+      <div className="foot">{L.foot}</div>
     </div>
   );
 }

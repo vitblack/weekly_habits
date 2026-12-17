@@ -1,6 +1,7 @@
 import { Check, Delete } from 'lucide-react';
 import { useEffect } from 'react';
 import { cn } from '@/lib/cn';
+import { useT } from '@/i18n';
 
 interface PinPadProps {
   value: string;
@@ -22,6 +23,7 @@ export function PinPad({
   disabled,
   error,
 }: PinPadProps) {
+  const t = useT();
   const press = (digit: string) => {
     if (!disabled && value.length < maxLength) onChange(value + digit);
   };
@@ -46,7 +48,7 @@ export function PinPad({
       <div
         className={cn('flex h-6 items-center gap-3', error && 'animate-[shake_0.3s]')}
         role="status"
-        aria-label={`${value.length} cifre introduse`}
+        aria-label={t.auth.pinEntered(value.length)}
       >
         {Array.from({ length: Math.max(minLength, value.length) }, (_, i) => (
           <span
@@ -76,7 +78,7 @@ export function PinPad({
           className={cn(key, 'text-ink-soft hover:bg-canvas')}
           onClick={back}
           disabled={disabled}
-          aria-label="Șterge"
+          aria-label={t.auth.pinDelete}
         >
           <Delete className="size-6" aria-hidden />
         </button>
@@ -93,7 +95,7 @@ export function PinPad({
           className={cn(key, 'bg-brand-500 text-white hover:bg-brand-600')}
           onClick={onSubmit}
           disabled={!canSubmit}
-          aria-label="Intră"
+          aria-label={t.auth.signIn}
         >
           <Check className="size-7" aria-hidden />
         </button>

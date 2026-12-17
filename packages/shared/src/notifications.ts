@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { V } from './validation.js';
 import { timeOfDaySchema } from './habit.js';
 
 /** A browser's Web Push subscription, as `PushSubscription.toJSON()` gives it. */
@@ -15,7 +16,7 @@ export const pushUnsubscribeSchema = z.object({ endpoint: z.url().max(2048) });
 
 export const quietHoursSchema = z
   .object({ start: timeOfDaySchema, end: timeOfDaySchema })
-  .refine((q) => q.start !== q.end, { message: 'Începutul și sfârșitul diferă', path: ['end'] });
+  .refine((q) => q.start !== q.end, { message: V.quietHoursEmpty, path: ['end'] });
 
 export const notificationSettingsSchema = z.object({
   /** Reminders at the times set on each habit. */

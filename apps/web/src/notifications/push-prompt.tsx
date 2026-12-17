@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { errorMessage } from '@/lib/errors';
 import { usePushDevice } from './use-push-device';
+import { useT } from '@/i18n';
 
 const DISMISSED = 'wh_push_prompt_dismissed';
 
@@ -13,6 +14,7 @@ const DISMISSED = 'wh_push_prompt_dismissed';
 export function PushPrompt() {
   const me = useMe();
   const push = usePushDevice();
+  const t = useT();
   const [dismissed, setDismissed] = useState(() => localStorage.getItem(DISMISSED) === '1');
   const [error, setError] = useState<string | null>(null);
 
@@ -39,11 +41,9 @@ export function PushPrompt() {
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-center">
         <div className="min-w-0 flex-1">
-          <h2 className="font-extrabold">Primește reamintiri pe acest dispozitiv</h2>
+          <h2 className="font-extrabold">{t.push.promptTitle}</h2>
           <p className="text-sm text-ink-soft">
-            {isChild
-              ? 'O notificare la ora fiecărei deprinderi, cu buton „Făcut”.'
-              : 'La ora fiecărei deprinderi și seara, un rezumat cu ce a mai rămas.'}
+            {isChild ? t.push.promptChild : t.push.promptAdult}
           </p>
           {error && (
             <div className="mt-2">
@@ -56,10 +56,16 @@ export function PushPrompt() {
           loading={push.busy}
           onClick={() => void push.enable().catch((e: unknown) => setError(errorMessage(e)))}
         >
-          Pornește
+          {t.push.turnOn}
         </Button>
       </div>
-      <Button variant="ghost" size="icon" aria-label="Nu acum" title="Nu acum" onClick={dismiss}>
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label={t.push.notNow}
+        title={t.push.notNow}
+        onClick={dismiss}
+      >
         <X className="size-5" aria-hidden />
       </Button>
     </Card>

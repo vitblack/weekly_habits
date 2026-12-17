@@ -10,12 +10,14 @@ import { Dialog } from '@/components/ui/dialog';
 import { api } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { ChildForm } from './child-form';
+import { useT } from '@/i18n';
 
 type Editing = { mode: 'new' } | { mode: 'edit'; child: UserDto } | null;
 
 export function FamilyPage() {
   const me = useMe();
   const { setMe } = useSession();
+  const t = useT();
   const [editing, setEditing] = useState<Editing>(null);
   const [removing, setRemoving] = useState<UserDto | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -39,24 +41,21 @@ export function FamilyPage() {
   if (!me.family) {
     return (
       <section className="mx-auto max-w-lg">
-        <h1 className="text-3xl font-extrabold">Contul meu</h1>
+        <h1 className="text-3xl font-extrabold">{t.family.myAccount}</h1>
         <Card className="mt-6 flex flex-col items-start gap-4 p-6">
           <span className="flex size-12 items-center justify-center rounded-2xl bg-brand-50 text-brand-500">
             <Users className="size-6" aria-hidden />
           </span>
           <div>
-            <h2 className="text-xl font-extrabold">Ai copii?</h2>
-            <p className="mt-1 text-ink-soft">
-              Transformă contul în cont de familie ca să creezi profiluri pentru copii și să le
-              urmărești deprinderile.
-            </p>
+            <h2 className="text-xl font-extrabold">{t.family.haveChildren}</h2>
+            <p className="mt-1 text-ink-soft">{t.family.convertBody}</p>
           </div>
           <FormError message={error} />
           <Button
             loading={busy}
             onClick={() => void run(() => api<MeDto>('/family', { method: 'POST', body: {} }))}
           >
-            Creează familia
+            {t.family.createFamily}
           </Button>
         </Card>
       </section>
@@ -78,10 +77,8 @@ export function FamilyPage() {
 
       <Card className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center">
         <div className="flex-1">
-          <h2 className="text-lg font-extrabold">Codul familiei</h2>
-          <p className="text-sm text-ink-soft">
-            Copiii îl scriu o singură dată pe dispozitivul lor, apoi își aleg numele și PIN-ul.
-          </p>
+          <h2 className="text-lg font-extrabold">{t.family.code}</h2>
+          <p className="text-sm text-ink-soft">{t.family.codeBody}</p>
         </div>
         <div className="flex items-center gap-2">
           <span className="rounded-xl bg-brand-50 px-4 py-2 font-display text-3xl font-extrabold tracking-[0.25em] text-brand-600">
@@ -91,8 +88,8 @@ export function FamilyPage() {
             variant="ghost"
             size="icon"
             onClick={() => void copyCode()}
-            aria-label="Copiază codul"
-            title="Copiază"
+            aria-label={t.family.copyCode}
+            title={t.family.copy}
           >
             {copied ? (
               <Check className="size-5 text-success-500" aria-hidden />
@@ -105,8 +102,8 @@ export function FamilyPage() {
             size="icon"
             disabled={busy}
             onClick={() => void run(() => api<MeDto>('/family/code', { method: 'POST' }))}
-            aria-label="Generează un cod nou"
-            title="Cod nou (cel vechi nu va mai funcționa)"
+            aria-label={t.family.newCode}
+            title={t.family.newCodeHint}
           >
             <RefreshCw className="size-5" aria-hidden />
           </Button>
@@ -115,15 +112,13 @@ export function FamilyPage() {
 
       <div>
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-xl font-extrabold">Copii</h2>
+          <h2 className="text-xl font-extrabold">{t.family.children}</h2>
           <Button size="sm" onClick={() => setEditing({ mode: 'new' })}>
-            <Plus className="size-4" aria-hidden /> Adaugă copil
+            <Plus className="size-4" aria-hidden /> {t.family.addChild}
           </Button>
         </div>
         {children.length === 0 ? (
-          <Card className="p-8 text-center text-ink-soft">
-            Încă nu ai adăugat niciun copil. Adaugă primul ca să-i poți crea deprinderi.
-          </Card>
+          <Card className="p-8 text-center text-ink-soft">{t.family.noChildren}</Card>
         ) : (
           <ul className="flex flex-col gap-3">
             {children.map((child) => (
@@ -134,7 +129,7 @@ export function FamilyPage() {
                     <p className="font-bold">{child.name}</p>
                     {child.birthYear && (
                       <p className="text-sm text-ink-soft">
-                        {new Date().getFullYear() - child.birthYear} ani
+                        {t.dates.years(new Date().getFullYear() - child.birthYear)}
                       </p>
                     )}
                   </div>
@@ -142,7 +137,7 @@ export function FamilyPage() {
                     variant="ghost"
                     size="icon"
                     onClick={() => setEditing({ mode: 'edit', child })}
-                    aria-label={`Editează ${child.name}`}
+                    aria-label={t.family.editChild(child.name)}
                   >
                     <Pencil className="size-5" aria-hidden />
                   </Button>
@@ -150,7 +145,7 @@ export function FamilyPage() {
                     variant="ghost"
                     size="icon"
                     onClick={() => setRemoving(child)}
-                    aria-label={`Șterge ${child.name}`}
+                    aria-label={t.family.deleteChild(child.name)}
                   >
                     <Trash2 className="size-5" aria-hidden />
                   </Button>
@@ -164,7 +159,11 @@ export function FamilyPage() {
       <Dialog
         open={editing !== null}
         onClose={() => setEditing(null)}
-        title={editing?.mode === 'edit' ? `Editează — ${editing.child.name}` : 'Adaugă un copil'}
+        title={
+          editing?.mode === 'edit'
+            ? t.family.editChildTitle(editing.child.name)
+            : t.family.addChildTitle
+        }
       >
         {editing && (
           <ChildForm
@@ -179,16 +178,17 @@ export function FamilyPage() {
         )}
       </Dialog>
 
-      <Dialog open={removing !== null} onClose={() => setRemoving(null)} title="Ștergi profilul?">
+      <Dialog
+        open={removing !== null}
+        onClose={() => setRemoving(null)}
+        title={t.family.deleteTitle}
+      >
         {removing && (
           <div className="flex flex-col gap-5">
-            <p className="text-ink-soft">
-              Profilul lui <strong className="text-ink">{removing.name}</strong> și tot istoricul
-              bifărilor vor fi șterse definitiv.
-            </p>
+            <p className="text-ink-soft">{t.family.deleteBody(removing.name)}</p>
             <div className="flex gap-3">
               <Button variant="secondary" className="flex-1" onClick={() => setRemoving(null)}>
-                Renunță
+                {t.common.cancel}
               </Button>
               <Button
                 variant="danger"
@@ -200,7 +200,7 @@ export function FamilyPage() {
                   ).then((ok) => ok && setRemoving(null))
                 }
               >
-                Șterge
+                {t.common.delete}
               </Button>
             </div>
           </div>

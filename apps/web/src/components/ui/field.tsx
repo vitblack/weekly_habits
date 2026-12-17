@@ -1,4 +1,5 @@
 import { useId, type ReactElement, cloneElement } from 'react';
+import { translateMessage, useT } from '@/i18n';
 
 interface FieldProps {
   label: string;
@@ -9,9 +10,10 @@ interface FieldProps {
 
 /** A label, a control, and its hint or error, wired up for screen readers. */
 export function Field({ label, hint, error, children }: FieldProps) {
+  const t = useT();
   const id = useId();
   const messageId = `${id}-message`;
-  const message = error ?? hint;
+  const message = error ? translateMessage(error, t) : hint;
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className="text-sm font-bold text-ink-soft">

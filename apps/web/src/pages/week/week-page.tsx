@@ -25,12 +25,12 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Toggle } from '@/components/ui/controls';
 import { useToast } from '@/components/ui/toast';
-import { WEEKDAY_LETTER, WEEKDAY_LONG } from '@/habits/describe';
 import { habitIcon } from '@/habits/icons';
 import { useCheckIn, useTracker } from '@/habits/queries';
 import { cn } from '@/lib/cn';
 import { errorMessage } from '@/lib/errors';
 import { weekMonthLabel } from '@weekly-habits/print';
+import { useLocale, useT } from '@/i18n';
 
 const GRID = 'grid grid-cols-7 sm:grid-cols-[minmax(0,1fr)_repeat(7,3.5rem)]';
 
@@ -48,16 +48,18 @@ export function WeekPage() {
   const logs = useMemo(() => indexLogs(tracker.data?.logs ?? []), [tracker.data]);
   const checkIn = useCheckIn();
   const toast = useToast();
+  const t = useT();
+  const { locale } = useLocale();
 
   const mine = (tracker.data?.habits ?? []).filter(
     (h) => h.assigneeIds.includes(profile.id) && days.some((d) => isWithinRange(toRule(h), d)),
   );
   const groups: { title: string; habits: HabitDto[] }[] = [
     {
-      title: 'Zilnic',
+      title: t.tracking.groupDaily,
       habits: mine.filter((h) => h.kind === 'DAILY' || h.kind === 'TIMES_PER_WEEK'),
     },
-    { title: 'În anumite zile ★', habits: mine.filter((h) => h.kind === 'WEEKDAYS') },
+    { title: t.tracking.groupWeekdays, habits: mine.filter((h) => h.kind === 'WEEKDAYS') },
   ];
   const goals = mine.filter(
     (h) => h.kind === 'MONTHLY_GOAL' && isLoggableOn(toRule(h), startOfMonth(monday)),
@@ -77,15 +79,15 @@ export function WeekPage() {
     <section className="flex flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-extrabold">Săptămâna {isoWeek(monday).week}</h1>
-          <p className="text-ink-soft">{weekMonthLabel(monday)}</p>
+          <h1 className="text-3xl font-extrabold">{t.tracking.weekTitle(isoWeek(monday).week)}</h1>
+          <p className="text-ink-soft">{weekMonthLabel(monday, locale)}</p>
         </div>
         <div className="flex gap-2">
           <Button
             variant="secondary"
             size="icon"
             onClick={() => setWeek(addDays(monday, -7))}
-            aria-label="Săptămâna precedentă"
+            aria-label={t.tracking.previousWeek}
           >
             <ChevronLeft className="size-5" aria-hidden />
           </Button>
@@ -94,13 +96,13 @@ export function WeekPage() {
             onClick={() => setWeek(today)}
             disabled={monday === startOfIsoWeek(today)}
           >
-            Azi
+            {t.dates.today}
           </Button>
           <Button
             variant="secondary"
             size="icon"
             onClick={() => setWeek(addDays(monday, 7))}
-            aria-label="Săptămâna următoare"
+            aria-label={t.tracking.nextWeek}
           >
             <ChevronRight className="size-5" aria-hidden />
           </Button>
@@ -109,7 +111,7 @@ export function WeekPage() {
             className="inline-flex h-11 items-center gap-2 rounded-xl bg-brand-500 px-4 font-bold text-white hover:bg-brand-600"
           >
             <Printer className="size-5" aria-hidden />{' '}
-            <span className="hidden sm:inline">Printează</span>
+            <span className="hidden sm:inline">{t.tracking.print}</span>
           </Link>
         </div>
       </div>
@@ -118,7 +120,7 @@ export function WeekPage() {
         <div
           className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1"
           role="radiogroup"
-          aria-label="Persoana"
+          aria-label={t.tracking.person}
         >
           {me.profiles.map((p) => (
             <Toggle
@@ -139,22 +141,20 @@ export function WeekPage() {
       {tracker.isPending ? (
         <div className="h-72 animate-pulse rounded-card bg-line/60" aria-hidden />
       ) : mine.length === 0 ? (
-        <Card className="p-8 text-center text-ink-soft">
-          Nicio deprindere în această săptămână.
-        </Card>
+        <Card className="p-8 text-center text-ink-soft">{t.tracking.noHabitsThisWeek}</Card>
       ) : (
         <Card className="overflow-hidden" style={{ ['--accent' as string]: profile.accentColor }}>
           {/* On phones the title gets its own line above the seven boxes. */}
-          <div role="table" aria-label={`Săptămâna lui ${profile.name}`}>
+          <div role="table" aria-label={t.tracking.weekOf(profile.name)}>
             <div role="row" className={cn(GRID, 'border-b border-line')}>
               <span role="columnheader" className="hidden sm:block">
-                <span className="sr-only">Deprindere</span>
+                <span className="sr-only">{t.tracking.habitColumn}</span>
               </span>
               {days.map((d, i) => (
                 <span
                   key={d}
                   role="columnheader"
-                  aria-label={`${WEEKDAY_LONG[i]} ${Number(d.slice(8))}`}
+                  aria-label={t.tracking.dayLabel(t.dates.weekdaysLong[i]!, Number(d.slice(8)))}
                   className={cn('py-2 text-center', d === today && 'bg-brand-50')}
                 >
                   <span
@@ -163,7 +163,7 @@ export function WeekPage() {
                       d === today ? 'text-brand-600' : 'text-ink-soft',
                     )}
                   >
-                    {WEEKDAY_LETTER[i]}
+                    {t.dates.weekdayLetters[i]}
                   </span>
                   <span className="block text-xs text-ink-muted">{Number(d.slice(8))}</span>
                 </span>
@@ -213,7 +213,10 @@ export function WeekPage() {
                                 <CellButton
                                   status={status}
                                   disabled={date > today}
-                                  label={`${habit.title}, ${WEEKDAY_LONG[days.indexOf(date)]}`}
+                                  label={t.tracking.cellLabel(
+                                    habit.title,
+                                    t.dates.weekdaysLong[days.indexOf(date)]!,
+                                  )}
                                   onClick={() => toggle(habit, date, status)}
                                 />
                               ) : (
@@ -235,7 +238,7 @@ export function WeekPage() {
 
       {goals.length > 0 && (
         <Card className="p-4">
-          <h2 className="mb-2 text-lg font-extrabold">Obiectivele lunii</h2>
+          <h2 className="mb-2 text-lg font-extrabold">{t.tracking.monthlyGoals}</h2>
           <ul className="flex flex-col">
             {goals.map((goal) => {
               const first = startOfMonth(monday);

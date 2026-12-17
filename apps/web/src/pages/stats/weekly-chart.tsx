@@ -1,19 +1,21 @@
 import { addDays, percent, type StatsDto } from '@weekly-habits/shared';
 import { useState } from 'react';
-import { MONTHS } from '@/habits/describe';
+import { useT, type Messages } from '@/i18n';
 import { cn } from '@/lib/cn';
 
 type Week = StatsDto['weeks'][number];
 
-const shortDate = (date: string) => {
+const shortDate = (date: string, t: Messages) => {
   const [, m, d] = date.split('-').map(Number) as [number, number, number];
-  return `${d} ${MONTHS[m - 1]!.slice(0, 3)}`;
+  return t.dates.dayMonth(d, t.dates.months[m - 1]!.slice(0, 3));
 };
-const weekRange = (monday: string) => `${shortDate(monday)} – ${shortDate(addDays(monday, 6))}`;
-const describe = (week: Week, current: boolean) => {
+const weekRange = (monday: string, t: Messages) =>
+  `${shortDate(monday, t)} – ${shortDate(addDays(monday, 6), t)}`;
+const describe = (week: Week, current: boolean, t: Messages) => {
   const p = percent(week);
-  const value = p === null ? 'nimic programat' : `${p}% (${week.done} din ${week.total})`;
-  return `${current ? 'Săptămâna aceasta' : weekRange(week.monday)}: ${value}`;
+  const value =
+    p === null ? t.stats.nothingDue : `${p}% (${t.stats.doneOf(week.done, week.total)})`;
+  return `${current ? t.stats.thisWeek : weekRange(week.monday, t)}: ${value}`;
 };
 
 /**
@@ -22,6 +24,7 @@ const describe = (week: Week, current: boolean) => {
  * below carries every value without hovering.
  */
 export function WeeklyChart({ weeks }: { weeks: Week[] }) {
+  const t = useT();
   const [active, setActive] = useState<number | null>(null);
   const last = weeks.length - 1;
   const shown = active ?? null;
@@ -49,7 +52,7 @@ export function WeeklyChart({ weeks }: { weeks: Week[] }) {
               key={week.monday}
               type="button"
               className="group relative flex h-full flex-1 cursor-default items-end justify-center outline-none"
-              aria-label={describe(week, current)}
+              aria-label={describe(week, current, t)}
               onPointerEnter={() => setActive(i)}
               onPointerLeave={() => setActive(null)}
               onFocus={() => setActive(i)}
@@ -76,8 +79,8 @@ export function WeeklyChart({ weeks }: { weeks: Week[] }) {
                     {p === null ? '—' : `${p}%`}
                   </span>
                   <span className="block text-xs text-white/80">
-                    {current ? 'Săptămâna aceasta' : weekRange(week.monday)}
-                    {p !== null && ` · ${week.done} din ${week.total}`}
+                    {current ? t.stats.thisWeek : weekRange(week.monday, t)}
+                    {p !== null && ` · ${t.stats.doneOf(week.done, week.total)}`}
                   </span>
                 </span>
               )}
@@ -98,19 +101,19 @@ export function WeeklyChart({ weeks }: { weeks: Week[] }) {
                   back % 4 === 2 && 'max-sm:hidden',
                 )}
               >
-                {i === last ? 'acum' : shortDate(week.monday)}
+                {i === last ? t.stats.now : shortDate(week.monday, t)}
               </span>
             </span>
           );
         })}
       </div>
       <details className="mt-4 text-sm">
-        <summary className="cursor-pointer font-bold text-brand-600">Vezi ca tabel</summary>
+        <summary className="cursor-pointer font-bold text-brand-600">{t.stats.tableToggle}</summary>
         <table className="mt-3 w-full text-left">
           <thead className="text-ink-soft">
             <tr>
-              <th className="py-1 font-bold">Săptămâna</th>
-              <th className="py-1 text-right font-bold">Făcute</th>
+              <th className="py-1 font-bold">{t.stats.tableWeek}</th>
+              <th className="py-1 text-right font-bold">{t.stats.tableDone}</th>
               <th className="py-1 text-right font-bold">%</th>
             </tr>
           </thead>
@@ -118,10 +121,10 @@ export function WeeklyChart({ weeks }: { weeks: Week[] }) {
             {weeks.map((week, i) => (
               <tr key={week.monday} className="border-t border-line">
                 <td className="py-1.5">
-                  {i === last ? 'Săptămâna aceasta' : weekRange(week.monday)}
+                  {i === last ? t.stats.thisWeek : weekRange(week.monday, t)}
                 </td>
                 <td className="py-1.5 text-right">
-                  {week.total ? `${week.done} din ${week.total}` : '—'}
+                  {week.total ? t.stats.doneOf(week.done, week.total) : '—'}
                 </td>
                 <td className="py-1.5 text-right">{percent(week) ?? '—'}</td>
               </tr>

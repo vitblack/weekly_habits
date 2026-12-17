@@ -1,46 +1,38 @@
 import { PROFILE_COLORS } from '@weekly-habits/shared';
 import { Check } from 'lucide-react';
+import { useT } from '@/i18n';
 import { cn } from '@/lib/cn';
-
-const NAMES: Record<string, string> = {
-  '#2b5fb0': 'Albastru',
-  '#c8631c': 'Portocaliu',
-  '#2f8f5b': 'Verde',
-  '#8a4fbf': 'Mov',
-  '#c23b5a': 'Roșu',
-  '#1f8a8a': 'Turcoaz',
-  '#b58a00': 'Galben',
-  '#4a5568': 'Gri',
-};
 
 export function ColorPicker({
   value,
   onChange,
-  label = 'Culoare',
+  label,
 }: {
   value: string | undefined;
   onChange(color: string): void;
   label?: string;
 }) {
+  const t = useT();
+  const legend = label ?? t.common.color;
   return (
     <fieldset>
-      <legend className="mb-1.5 text-sm font-bold text-ink-soft">{label}</legend>
+      <legend className="mb-1.5 text-sm font-bold text-ink-soft">{legend}</legend>
       <div className="flex flex-wrap gap-2">
         {PROFILE_COLORS.map((color) => (
           <label
             key={color}
             className="relative flex size-11 cursor-pointer items-center justify-center rounded-full has-focus-visible:ring-4 has-focus-visible:ring-brand-100"
             style={{ backgroundColor: color }}
-            title={NAMES[color]}
+            title={t.colors[color]}
           >
             <input
               type="radio"
               className="sr-only"
-              name={label}
+              name={legend}
               value={color}
               checked={value === color}
               onChange={() => onChange(color)}
-              aria-label={NAMES[color]}
+              aria-label={t.colors[color]}
             />
             <Check
               className={cn('size-5 text-white', value !== color && 'invisible')}

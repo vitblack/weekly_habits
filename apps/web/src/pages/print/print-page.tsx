@@ -19,6 +19,7 @@ import { downloadFile } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { weekMonthLabel, WeeklySheet } from '@weekly-habits/print';
 import '@weekly-habits/print/sheet.css';
+import { useLocale, useT } from '@/i18n';
 
 const A4_LANDSCAPE_PX = 1123; // 297mm at 96 dpi
 
@@ -36,6 +37,8 @@ function usePreviewZoom() {
 
 export function PrintPage() {
   const me = useMe();
+  const t = useT();
+  const { locale } = useLocale();
   const [params, setParams] = useSearchParams();
   const today = todayInTimeZone(me.user.timezone);
   const requestedWeek = params.get('week');
@@ -66,6 +69,7 @@ export function PrintPage() {
         week: monday,
         profileIds: selected.map((p) => p.id).join(','),
         filled: String(filled),
+        locale,
       });
       await downloadFile(`/print/pdf?${query}`, 'calendar.pdf');
     } catch (e) {
@@ -85,11 +89,11 @@ export function PrintPage() {
 
   useEffect(() => {
     const previous = document.title;
-    document.title = `Calendar săptămânal — săpt. ${isoWeek(monday).week}`;
+    document.title = t.print.documentTitle(isoWeek(monday).week);
     return () => {
       document.title = previous;
     };
-  }, [monday]);
+  }, [monday, t]);
 
   return (
     <div className="sheet-root min-h-dvh bg-[#e7e7ea]">
@@ -99,31 +103,31 @@ export function PrintPage() {
             to="/week"
             className="flex items-center gap-1 font-bold text-ink-soft hover:text-ink"
           >
-            <ArrowLeft className="size-4" aria-hidden /> Înapoi
+            <ArrowLeft className="size-4" aria-hidden /> {t.print.back}
           </Link>
           <div className="flex items-center gap-2">
             <Button
               variant="secondary"
               size="icon"
               onClick={() => update({ week: addDays(monday, -7) })}
-              aria-label="Săptămâna precedentă"
+              aria-label={t.tracking.previousWeek}
             >
               <ChevronLeft className="size-5" aria-hidden />
             </Button>
             <span className="min-w-40 text-center font-bold">
-              Săpt. {isoWeek(monday).week} · {weekMonthLabel(monday)}
+              {t.print.weekShort(isoWeek(monday).week, weekMonthLabel(monday, locale))}
             </span>
             <Button
               variant="secondary"
               size="icon"
               onClick={() => update({ week: addDays(monday, 7) })}
-              aria-label="Săptămâna următoare"
+              aria-label={t.tracking.nextWeek}
             >
               <ChevronRight className="size-5" aria-hidden />
             </Button>
           </div>
           {me.profiles.length > 1 && (
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Pentru cine">
+            <div className="flex flex-wrap gap-2" role="group" aria-label={t.print.forWhom}>
               {me.profiles.map((p) => (
                 <Toggle
                   key={p.id}
@@ -147,7 +151,7 @@ export function PrintPage() {
             <Switch
               checked={filled}
               onChange={(v) => update({ filled: v })}
-              label="Cu bifările din aplicație"
+              label={t.print.filled}
             />
           </div>
           <div className="ml-auto flex gap-2">
@@ -157,13 +161,13 @@ export function PrintPage() {
               loading={downloading}
               disabled={selected.length === 0}
             >
-              <FileDown className="size-5" aria-hidden /> PDF
+              <FileDown className="size-5" aria-hidden /> {t.print.pdf}
             </Button>
             <Button
               onClick={() => window.print()}
               disabled={selected.length === 0 || tracker.isPending}
             >
-              <Printer className="size-5" aria-hidden /> Printează
+              <Printer className="size-5" aria-hidden /> {t.print.print}
             </Button>
           </div>
         </div>
@@ -172,7 +176,7 @@ export function PrintPage() {
       <div className="no-print mx-auto max-w-5xl px-4 pt-4">
         <FormError message={tracker.error ? errorMessage(tracker.error) : pdfError} />
         {selected.length === 0 && (
-          <p className="text-center text-ink-soft">Alege cel puțin o persoană.</p>
+          <p className="text-center text-ink-soft">{t.print.chooseSomeone}</p>
         )}
       </div>
 
@@ -189,6 +193,7 @@ export function PrintPage() {
               logs={logs}
               monday={monday}
               filled={filled}
+              locale={locale}
             />
           ))}
       </div>

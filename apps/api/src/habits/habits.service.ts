@@ -7,6 +7,7 @@ import {
 import {
   isLoggableOn,
   todayInTimeZone,
+  V,
   weekdaysToMask,
   type CreateHabit,
   type HabitDto,
@@ -84,7 +85,7 @@ export class HabitsService {
     const effectiveEnd =
       endDate === undefined ? habit.endDate?.toISOString().slice(0, 10) : endDate;
     if (effectiveEnd && effectiveEnd < effectiveStart) {
-      throw new BadRequestException(['endDate: Data de sfârșit este înaintea datei de început']);
+      throw new BadRequestException([`endDate: ${V.endBeforeStart}`]);
     }
 
     const updated = await this.prisma.$transaction(async (tx) => {
@@ -125,10 +126,10 @@ export class HabitsService {
       });
     });
     if (updated.kind === 'WEEKDAYS' && updated.weekdaysMask === 0) {
-      throw new BadRequestException(['weekdays: Alege cel puțin o zi']);
+      throw new BadRequestException([`weekdays: ${V.weekdayRequired}`]);
     }
     if (updated.kind === 'TIMES_PER_WEEK' && !updated.timesPerWeek) {
-      throw new BadRequestException(['timesPerWeek: Alege de câte ori pe săptămână']);
+      throw new BadRequestException([`timesPerWeek: ${V.timesPerWeekRequired}`]);
     }
     return toHabitDto(updated);
   }

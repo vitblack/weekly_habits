@@ -17,6 +17,7 @@ import {
 } from 'react';
 import { api, refreshSession, setAccessToken, setSessionLostHandler } from '@/lib/api';
 import { disablePush, syncPush } from '@/lib/push';
+import { useLocale } from '@/i18n';
 
 type SessionState =
   { status: 'loading' } | { status: 'anonymous' } | { status: 'authenticated'; me: MeDto };
@@ -36,12 +37,17 @@ const SessionContext = createContext<SessionContextValue | null>(null);
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<SessionState>({ status: 'loading' });
   const queryClient = useQueryClient();
+  const { setLocale } = useLocale();
 
-  const start = useCallback((session: AuthResponse) => {
-    setAccessToken(session.accessToken);
-    setState({ status: 'authenticated', me: session.me });
-    void syncPush();
-  }, []);
+  const start = useCallback(
+    (session: AuthResponse) => {
+      setAccessToken(session.accessToken);
+      setState({ status: 'authenticated', me: session.me });
+      setLocale(session.me.user.locale);
+      void syncPush();
+    },
+    [setLocale],
+  );
 
   const end = useCallback(() => {
     setAccessToken(null);
@@ -85,9 +91,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         await api('/auth/logout', { method: 'POST', anonymous: true }).catch(() => undefined);
         end();
       },
-      setMe: (me) => setState({ status: 'authenticated', me }),
+      setMe: (me) => {
+        setState({ status: 'authenticated', me });
+        setLocale(me.user.locale);
+      },
     }),
-    [state, start, end],
+    [state, start, end, setLocale],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

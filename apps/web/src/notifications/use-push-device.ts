@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '@/lib/api';
 import { UserFacingError } from '@/lib/errors';
 import { currentSubscription, disablePush, enablePush, pushSupport } from '@/lib/push';
+import { currentMessages } from '@/i18n';
 
 interface PushConfig {
   publicKey: string | null;
@@ -74,6 +75,6 @@ export function usePushDevice() {
 
 export class PushSetupError extends UserFacingError {
   constructor() {
-    super('Nu am putut porni notificările pe acest dispozitiv. Încearcă din nou mai târziu.');
+    super(currentMessages().push.setupFailed);
   }
 }

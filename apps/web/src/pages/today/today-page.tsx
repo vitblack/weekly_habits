@@ -27,11 +27,12 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Toggle } from '@/components/ui/controls';
 import { useToast } from '@/components/ui/toast';
-import { formatDate, MONTHS, WEEKDAY_LONG } from '@/habits/describe';
+import { formatDate } from '@/habits/describe';
 import { useCheckIn, useTracker } from '@/habits/queries';
 import { cn } from '@/lib/cn';
 import { errorMessage } from '@/lib/errors';
 import { HabitCard } from './habit-card';
+import { useT } from '@/i18n';
 
 /** How far back a day can be filled in from this screen. */
 const MAX_DAYS_BACK = 6;
@@ -40,6 +41,7 @@ const HISTORY_DAYS = 55;
 
 export function TodayPage() {
   const me = useMe();
+  const t = useT();
   const today = todayInTimeZone(me.user.timezone);
   const [params, setParams] = useSearchParams();
   const requested = params.get('date');
@@ -66,10 +68,10 @@ export function TodayPage() {
   const [y, m, d] = date.split('-').map(Number) as [number, number, number];
   const dayTitle =
     date === today
-      ? 'Azi'
+      ? t.dates.today
       : date === addDays(today, -1)
-        ? 'Ieri'
-        : WEEKDAY_LONG[weekdayIndex(date)];
+        ? t.dates.yesterday
+        : t.dates.weekdaysLong[weekdayIndex(date)];
 
   return (
     <section className="mx-auto flex max-w-2xl flex-col gap-5">
@@ -77,7 +79,12 @@ export function TodayPage() {
         <div>
           <h1 className="text-3xl font-extrabold">{dayTitle}</h1>
           <p className="text-ink-soft">
-            {WEEKDAY_LONG[weekdayIndex(date)]}, {d} {MONTHS[m - 1]} {y}
+            {t.dates.fullDate(
+              t.dates.weekdaysLong[weekdayIndex(date)]!,
+              d,
+              t.dates.months[m - 1]!,
+              y,
+            )}
           </p>
         </div>
         <div className="flex gap-1">
@@ -86,7 +93,7 @@ export function TodayPage() {
             size="icon"
             onClick={() => goTo(addDays(date, -1))}
             disabled={date <= addDays(today, -MAX_DAYS_BACK)}
-            aria-label="Ziua precedentă"
+            aria-label={t.tracking.previousDay}
           >
             <ChevronLeft className="size-5" aria-hidden />
           </Button>
@@ -95,7 +102,7 @@ export function TodayPage() {
             size="icon"
             onClick={() => goTo(addDays(date, 1))}
             disabled={date >= today}
-            aria-label="Ziua următoare"
+            aria-label={t.tracking.nextDay}
           >
             <ChevronRight className="size-5" aria-hidden />
           </Button>
@@ -108,14 +115,14 @@ export function TodayPage() {
         <div
           className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1"
           role="group"
-          aria-label="Arată pentru"
+          aria-label={t.common.showFor}
         >
           <Toggle
             pressed={!profileId}
             onPressedChange={() => setProfileId(null)}
             className="shrink-0 px-4"
           >
-            Toți
+            {t.common.all}
           </Toggle>
           {me.profiles.map((p) => (
             <Toggle
@@ -180,6 +187,7 @@ function ProfileDay({
 }: ProfileDayProps) {
   const checkIn = useCheckIn();
   const toast = useToast();
+  const t = useT();
   const accent = profile.accentColor;
 
   const due = habits.filter((h) => isScheduledOn(toRule(h), date));
@@ -215,7 +223,7 @@ function ProfileDay({
                   aria-valuemin={0}
                   aria-valuemax={counted.length}
                   aria-valuenow={doneCount}
-                  aria-label={`${profile.name}: ${doneCount} din ${counted.length}`}
+                  aria-label={t.tracking.progressOf(profile.name, doneCount, counted.length)}
                 >
                   <div
                     className="h-full rounded-full transition-[width] duration-500"
@@ -226,7 +234,7 @@ function ProfileDay({
                   />
                 </div>
                 <span className="text-sm font-bold whitespace-nowrap text-ink-soft">
-                  {doneCount} din {counted.length}
+                  {t.tracking.doneOf(doneCount, counted.length)}
                 </span>
               </div>
             )}
@@ -238,15 +246,13 @@ function ProfileDay({
         <div className="flex items-center gap-3 rounded-card bg-success-50 p-4 font-bold text-success-600">
           <PartyPopper className="size-6 shrink-0" aria-hidden />
           {date === today
-            ? `Bravo, ${profile.name}! Totul e gata pentru azi.`
-            : `Bravo! Totul a fost făcut pe ${formatDate(date)}.`}
+            ? t.tracking.allDoneToday(profile.name)
+            : t.tracking.allDoneOn(formatDate(date, t))}
         </div>
       )}
 
       {due.length === 0 && goals.length === 0 ? (
-        <Card className="p-5 text-center text-ink-soft">
-          Nicio deprindere programată în această zi.
-        </Card>
+        <Card className="p-5 text-center text-ink-soft">{t.tracking.nothingScheduled}</Card>
       ) : (
         <ul className="flex flex-col gap-2.5">
           {due.map((habit) => {
@@ -275,7 +281,7 @@ function ProfileDay({
       {goals.length > 0 && (
         <div className="mt-1">
           <h3 className="mb-2 flex items-center gap-2 text-sm font-extrabold tracking-wide text-ink-soft uppercase">
-            <Target className="size-4" aria-hidden /> Obiectivele lunii
+            <Target className="size-4" aria-hidden /> {t.tracking.monthlyGoals}
           </h3>
           <ul className="flex flex-col gap-2.5">
             {goals.map((goal) => {
@@ -305,7 +311,7 @@ function ProfileDay({
             'flex h-11 items-center justify-center gap-2 rounded-xl text-sm font-bold text-ink-muted hover:bg-paper hover:text-ink',
           )}
         >
-          <Plus className="size-4" aria-hidden /> Deprindere nouă pentru {profile.name}
+          <Plus className="size-4" aria-hidden /> {t.tracking.newHabitFor(profile.name)}
         </Link>
       )}
     </div>
@@ -313,17 +319,16 @@ function ProfileDay({
 }
 
 function EmptyState({ canCreate }: { canCreate: boolean }) {
+  const t = useT();
   return (
     <Card className="flex flex-col items-center gap-4 p-8 text-center">
       <span className="flex size-14 items-center justify-center rounded-2xl bg-brand-50 text-brand-500">
         <Target className="size-7" aria-hidden />
       </span>
       <div>
-        <h2 className="text-xl font-extrabold">Nicio deprindere încă</h2>
+        <h2 className="text-xl font-extrabold">{t.tracking.emptyTitle}</h2>
         <p className="mt-1 text-ink-soft">
-          {canCreate
-            ? 'Creează prima deprindere și bifeaz-o aici în fiecare zi.'
-            : 'Roagă un părinte să-ți adauge prima deprindere.'}
+          {canCreate ? t.tracking.emptyAdult : t.tracking.emptyChild}
         </p>
       </div>
       {canCreate && (
@@ -331,7 +336,7 @@ function EmptyState({ canCreate }: { canCreate: boolean }) {
           to="/habits"
           className="inline-flex h-11 items-center gap-2 rounded-xl bg-brand-500 px-5 font-bold text-white hover:bg-brand-600"
         >
-          <Plus className="size-5" aria-hidden /> Alege o deprindere
+          <Plus className="size-5" aria-hidden /> {t.tracking.chooseHabit}
         </Link>
       )}
     </Card>

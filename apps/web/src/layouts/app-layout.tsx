@@ -13,6 +13,7 @@ import { useMe, useSession } from '@/auth/session';
 import { Avatar } from '@/components/avatar';
 import { Logo } from '@/components/logo';
 import { Button } from '@/components/ui/button';
+import { useT } from '@/i18n';
 import { cn } from '@/lib/cn';
 
 interface NavItem {
@@ -25,22 +26,25 @@ export function AppLayout() {
   const me = useMe();
   const { logout } = useSession();
   const isChild = me.user.kind === 'CHILD';
+  const t = useT();
 
   const nav: NavItem[] = [
-    { to: '/today', label: 'Azi', icon: CalendarCheck },
-    { to: '/week', label: 'Săptămâna', icon: CalendarDays },
-    ...(isChild ? [] : [{ to: '/habits', label: 'Deprinderi', icon: ListChecks }]),
-    ...(isChild ? [] : [{ to: '/family', label: me.family ? 'Familia' : 'Cont', icon: Users }]),
+    { to: '/today', label: t.nav.today, icon: CalendarCheck },
+    { to: '/week', label: t.nav.week, icon: CalendarDays },
+    ...(isChild ? [] : [{ to: '/habits', label: t.nav.habits, icon: ListChecks }]),
+    ...(isChild
+      ? []
+      : [{ to: '/family', label: me.family ? t.nav.family : t.nav.account, icon: Users }]),
   ];
   // Children: Azi, Săptămâna, Progres. Adults also get Deprinderi and Familia: five at most.
-  nav.splice(2, 0, { to: '/stats', label: 'Progres', icon: ChartColumnBig });
+  nav.splice(2, 0, { to: '/stats', label: t.nav.progress, icon: ChartColumnBig });
 
   return (
     <div className="min-h-dvh pb-24 md:pb-0">
       <header className="sticky top-0 z-20 border-b border-line bg-paper/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-5xl items-center gap-6 px-4">
           <Logo />
-          <nav className="hidden items-center gap-1 md:flex" aria-label="Principal">
+          <nav className="hidden items-center gap-1 md:flex" aria-label={t.nav.main}>
             {nav.map((item) => (
               <NavLink
                 key={item.to}
@@ -60,8 +64,8 @@ export function AppLayout() {
           <div className="ml-auto flex items-center gap-2">
             <NavLink
               to="/settings"
-              aria-label="Setări"
-              title="Setări"
+              aria-label={t.nav.settings}
+              title={t.nav.settings}
               className={({ isActive }) =>
                 cn(
                   'flex size-10 items-center justify-center rounded-xl text-ink-soft transition-colors hover:bg-black/5',
@@ -77,8 +81,8 @@ export function AppLayout() {
               variant="ghost"
               size="icon"
               onClick={() => void logout()}
-              aria-label="Ieși din cont"
-              title="Ieși din cont"
+              aria-label={t.nav.signOut}
+              title={t.nav.signOut}
             >
               <LogOut className="size-5" aria-hidden />
             </Button>
@@ -93,7 +97,7 @@ export function AppLayout() {
       {/* Bottom navigation on phones: thumb-reachable, at most five items. */}
       <nav
         className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
-        aria-label="Principal"
+        aria-label={t.nav.main}
       >
         <ul className="mx-auto flex max-w-md">
           {nav.map((item) => (

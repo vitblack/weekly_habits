@@ -25,18 +25,9 @@ import { useDeleteHabit, useHabits, useSetHabitStatus } from '@/habits/queries';
 import { HABIT_TEMPLATES } from '@/habits/templates';
 import { cn } from '@/lib/cn';
 import { errorMessage } from '@/lib/errors';
+import { useT } from '@/i18n';
 
-const TABS: { status: HabitStatus; label: string }[] = [
-  { status: 'ACTIVE', label: 'Active' },
-  { status: 'ESTABLISHED', label: 'Formate' },
-  { status: 'ARCHIVED', label: 'Arhivate' },
-];
-
-const STATUS_MESSAGES: Record<HabitStatus, (title: string) => string> = {
-  ESTABLISHED: (t) => `Felicitări! „${t}” e acum o deprindere formată.`,
-  ARCHIVED: (t) => `„${t}” a fost arhivată.`,
-  ACTIVE: (t) => `„${t}” este din nou activă.`,
-};
+const TABS: HabitStatus[] = ['ACTIVE', 'ESTABLISHED', 'ARCHIVED'];
 
 export function HabitsPage() {
   const me = useMe();
@@ -49,6 +40,7 @@ export function HabitsPage() {
   const remove = useDeleteHabit();
   const toast = useToast();
   const navigate = useNavigate();
+  const t = useT();
 
   const profilesById = useMemo(() => new Map(me.profiles.map((p) => [p.id, p])), [me.profiles]);
   const all = habits ?? [];
@@ -66,9 +58,9 @@ export function HabitsPage() {
       {
         onSuccess: () =>
           toast({
-            message: STATUS_MESSAGES[status](habit.title),
+            message: t.habits.statusChanged[status](habit.title),
             action: {
-              label: 'Anulează',
+              label: t.common.undo,
               onClick: () => setStatus.mutate({ id: habit.id, status: previous }),
             },
           }),
@@ -81,7 +73,7 @@ export function HabitsPage() {
     if (!deleting) return;
     const { id, title } = deleting;
     remove.mutate(id, {
-      onSuccess: () => toast({ message: `„${title}” a fost ștearsă.` }),
+      onSuccess: () => toast({ message: t.habits.deleted(title) }),
       onError: (e) => toast({ message: errorMessage(e) }),
     });
     setDeleting(null);
@@ -90,10 +82,10 @@ export function HabitsPage() {
   return (
     <section className="flex flex-col gap-5">
       <div className="flex items-center justify-between gap-4">
-        <h1 className="text-3xl font-extrabold">Deprinderi</h1>
+        <h1 className="text-3xl font-extrabold">{t.habits.title}</h1>
         <Button onClick={() => navigate('/habits/new')}>
           <Plus className="size-5" aria-hidden />
-          Deprindere nouă
+          {t.habits.newHabit}
         </Button>
       </div>
 
@@ -101,14 +93,14 @@ export function HabitsPage() {
         <div
           className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1"
           role="group"
-          aria-label="Filtrează după persoană"
+          aria-label={t.habits.filterByPerson}
         >
           <Toggle
             pressed={!profileId}
             onPressedChange={() => setProfileId(null)}
             className="shrink-0 px-4"
           >
-            Toți
+            {t.common.all}
           </Toggle>
           {me.profiles.map((p) => (
             <Toggle
@@ -124,22 +116,26 @@ export function HabitsPage() {
         </div>
       )}
 
-      <div role="tablist" aria-label="Stare" className="flex gap-1 border-b border-line">
-        {TABS.map((t) => (
+      <div
+        role="tablist"
+        aria-label={t.habits.statusTabs}
+        className="flex gap-1 border-b border-line"
+      >
+        {TABS.map((status) => (
           <button
-            key={t.status}
+            key={status}
             role="tab"
-            aria-selected={tab === t.status}
-            onClick={() => setTab(t.status)}
+            aria-selected={tab === status}
+            onClick={() => setTab(status)}
             className={cn(
               '-mb-px flex h-11 cursor-pointer items-center gap-2 border-b-2 px-3 font-bold transition-colors',
-              tab === t.status
+              tab === status
                 ? 'border-brand-500 text-brand-600'
                 : 'border-transparent text-ink-muted hover:text-ink',
             )}
           >
-            {t.label}
-            <span className="rounded-full bg-canvas px-2 text-xs">{countOf(t.status)}</span>
+            {t.habits.tabs[status]}
+            <span className="rounded-full bg-canvas px-2 text-xs">{countOf(status)}</span>
           </button>
         ))}
       </div>
@@ -158,10 +154,10 @@ export function HabitsPage() {
         ) : (
           <Card className="p-8 text-center text-ink-soft">
             {tab === 'ESTABLISHED'
-              ? 'Când o deprindere devine obicei, marcheaz-o ca formată. Aici le vei găsi pe toate.'
+              ? t.habits.emptyEstablished
               : tab === 'ARCHIVED'
-                ? 'Nicio deprindere arhivată.'
-                : 'Nicio deprindere activă pentru această persoană.'}
+                ? t.habits.emptyArchived
+                : t.habits.emptyActive}
           </Card>
         )
       ) : (
@@ -177,11 +173,11 @@ export function HabitsPage() {
                   <Link to={`/habits/${habit.id}/edit`} className="min-w-0 flex-1">
                     <p className="truncate font-bold">{habit.title}</p>
                     <p className="truncate text-sm text-ink-soft">
-                      {describeSchedule(habit)}
-                      {habit.optional && ' · dacă e nevoie'}
+                      {describeSchedule(habit, t)}
+                      {habit.optional && ` · ${t.habits.ifNeeded}`}
                       {habit.status === 'ACTIVE'
-                        ? ` · din ${formatDate(habit.startDate)}`
-                        : habit.endedOn && ` · până la ${formatDate(habit.endedOn)}`}
+                        ? ` · ${t.habits.since(formatDate(habit.startDate, t))}`
+                        : habit.endedOn && ` · ${t.habits.until(formatDate(habit.endedOn, t))}`}
                     </p>
                   </Link>
                   <div className="hidden -space-x-2 sm:flex">
@@ -203,8 +199,8 @@ export function HabitsPage() {
                       variant="ghost"
                       size="icon"
                       onClick={() => changeStatus(habit, 'ESTABLISHED')}
-                      aria-label={`Marchează „${habit.title}” ca formată`}
-                      title="Am format-o!"
+                      aria-label={t.habits.markEstablished(habit.title)}
+                      title={t.habits.established}
                       className="text-amber-600 hover:bg-amber-50"
                     >
                       <Award className="size-6" aria-hidden />
@@ -214,7 +210,7 @@ export function HabitsPage() {
                     variant="ghost"
                     size="icon"
                     onClick={() => setMenuFor(habit)}
-                    aria-label={`Mai multe pentru „${habit.title}”`}
+                    aria-label={t.habits.moreFor(habit.title)}
                   >
                     <EllipsisVertical className="size-5" aria-hidden />
                   </Button>
@@ -229,20 +225,20 @@ export function HabitsPage() {
         {menuFor && (
           <div className="flex flex-col gap-1">
             <ActionButton icon={Pencil} onClick={() => navigate(`/habits/${menuFor.id}/edit`)}>
-              Editează
+              {t.habits.edit}
             </ActionButton>
             {menuFor.status === 'ACTIVE' ? (
               <>
                 <ActionButton icon={Award} onClick={() => changeStatus(menuFor, 'ESTABLISHED')}>
-                  Am format-o!
+                  {t.habits.established}
                 </ActionButton>
                 <ActionButton icon={Archive} onClick={() => changeStatus(menuFor, 'ARCHIVED')}>
-                  Arhivează
+                  {t.habits.archive}
                 </ActionButton>
               </>
             ) : (
               <ActionButton icon={RotateCcw} onClick={() => changeStatus(menuFor, 'ACTIVE')}>
-                Reactivează
+                {t.habits.reactivate}
               </ActionButton>
             )}
             <ActionButton
@@ -253,7 +249,7 @@ export function HabitsPage() {
                 setMenuFor(null);
               }}
             >
-              Șterge
+              {t.common.delete}
             </ActionButton>
           </div>
         )}
@@ -262,20 +258,17 @@ export function HabitsPage() {
       <Dialog
         open={deleting !== null}
         onClose={() => setDeleting(null)}
-        title="Ștergi deprinderea?"
+        title={t.habits.deleteTitle}
       >
         {deleting && (
           <div className="flex flex-col gap-5">
-            <p className="text-ink-soft">
-              „<strong className="text-ink">{deleting.title}</strong>” și tot istoricul bifărilor
-              vor fi șterse definitiv. Dacă vrei doar să nu mai apară, arhiveaz-o.
-            </p>
+            <p className="text-ink-soft">{t.habits.deleteBody(deleting.title)}</p>
             <div className="flex gap-3">
               <Button variant="secondary" className="flex-1" onClick={() => setDeleting(null)}>
-                Renunță
+                {t.common.cancel}
               </Button>
               <Button variant="danger" className="flex-1" onClick={confirmDelete}>
-                Șterge
+                {t.common.delete}
               </Button>
             </div>
           </div>
@@ -312,17 +305,18 @@ function ActionButton({
 }
 
 function Templates() {
+  const t = useT();
   return (
     <div className="flex flex-col gap-3">
       <div>
-        <h2 className="text-xl font-extrabold">Începe cu o deprindere</h2>
-        <p className="text-ink-soft">Alege unul din exemplele de mai jos sau creează una nouă.</p>
+        <h2 className="text-xl font-extrabold">{t.habits.templatesTitle}</h2>
+        <p className="text-ink-soft">{t.habits.templatesSubtitle}</p>
       </div>
       <ul className="grid gap-2 sm:grid-cols-2">
-        {HABIT_TEMPLATES.map((t, i) => {
-          const Icon = habitIcon(t.icon);
+        {HABIT_TEMPLATES.map((template, i) => {
+          const Icon = habitIcon(template.icon);
           return (
-            <li key={t.title}>
+            <li key={template.key}>
               <Link
                 to={`/habits/new?template=${i}`}
                 className="flex items-center gap-3 rounded-2xl border-2 border-dashed border-line bg-paper p-3 transition-colors hover:border-brand-200 hover:bg-brand-50"
@@ -331,13 +325,16 @@ function Templates() {
                   <Icon className="size-5" aria-hidden />
                 </span>
                 <span className="flex-1">
-                  <span className="block font-bold">{t.title}</span>
+                  <span className="block font-bold">{t.habits.templates[template.key]}</span>
                   <span className="text-sm text-ink-soft">
-                    {describeSchedule({
-                      kind: t.kind,
-                      weekdays: t.weekdays ?? [],
-                      timesPerWeek: t.timesPerWeek ?? null,
-                    })}
+                    {describeSchedule(
+                      {
+                        kind: template.kind,
+                        weekdays: template.weekdays ?? [],
+                        timesPerWeek: template.timesPerWeek ?? null,
+                      },
+                      t,
+                    )}
                   </span>
                 </span>
                 <Plus className="size-5 text-ink-muted" aria-hidden />

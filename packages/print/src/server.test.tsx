@@ -61,4 +61,12 @@ describe('renderSheetsDocument', () => {
     const html = renderSheetsDocument({ ...input, filled: true });
     expect(html.match(/cbx done/g)).toHaveLength(1);
   });
+
+  it('prints in English when asked', () => {
+    const html = renderSheetsDocument({ ...input, filled: false, locale: 'en' });
+    expect(html).toContain('<html lang="en">');
+    expect(html).toContain('My daily habits');
+    expect(html).toContain('December 2026');
+    expect(html).not.toContain('Obiectivele');
+  });
 });

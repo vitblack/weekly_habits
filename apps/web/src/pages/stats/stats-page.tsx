@@ -7,8 +7,9 @@ import { Avatar } from '@/components/avatar';
 import { FormError } from '@/components/ui/alert';
 import { Card } from '@/components/ui/card';
 import { Toggle } from '@/components/ui/controls';
-import { countLabel, formatDate } from '@/habits/describe';
+import { formatDate } from '@/habits/describe';
 import { habitIcon } from '@/habits/icons';
+import { useLocale, useT } from '@/i18n';
 import { api } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { WeeklyChart } from './weekly-chart';
@@ -17,6 +18,7 @@ const WEEKS = 12;
 
 export function StatsPage() {
   const me = useMe();
+  const t = useT();
   const [params, setParams] = useSearchParams();
   const children = me.profiles.slice(1);
   const profileId =
@@ -31,13 +33,13 @@ export function StatsPage() {
 
   return (
     <section className="mx-auto flex max-w-2xl flex-col gap-5">
-      <h1 className="text-3xl font-extrabold">Progres</h1>
+      <h1 className="text-3xl font-extrabold">{t.stats.title}</h1>
 
       {me.profiles.length > 1 && (
         <div
           className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1"
           role="group"
-          aria-label="Arată pentru"
+          aria-label={t.common.showFor}
         >
           {me.profiles.map((p) => (
             <Toggle
@@ -81,6 +83,9 @@ function StatTile({ label, value, note }: { label: string; value: string; note?:
 }
 
 function StatsBody({ stats, name }: { stats: StatsDto; name: string }) {
+  const t = useT();
+  const { locale } = useLocale();
+  const st = t.stats;
   const thisWeek = stats.weeks.at(-1) ?? ZERO_SCORE;
   const recent = stats.weeks.slice(-4).reduce(addScores, ZERO_SCORE);
   const show = (score: { done: number; total: number }) => {
@@ -90,34 +95,28 @@ function StatsBody({ stats, name }: { stats: StatsDto; name: string }) {
   const nothingYet = stats.weeks.every((w) => !w.total) && !stats.established.length;
 
   if (nothingYet) {
-    return (
-      <Card className="p-6 text-center text-ink-soft">
-        Încă nu sunt date pentru {name}. Progresul apare după primele bifări.
-      </Card>
-    );
+    return <Card className="p-6 text-center text-ink-soft">{st.noData(name)}</Card>;
   }
 
   return (
     <div className="flex flex-col gap-5">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatTile label="Săptămâna aceasta" value={show(thisWeek)} note="în curs" />
-        <StatTile label="Ultimele 4 săptămâni" value={show(recent)} />
-        <StatTile label="Bifări în total" value={stats.totalDone.toLocaleString('ro-RO')} />
-        <StatTile label="Deprinderi formate" value={String(stats.established.length)} />
+        <StatTile label={st.thisWeek} value={show(thisWeek)} note={st.inProgress} />
+        <StatTile label={st.lastFourWeeks} value={show(recent)} />
+        <StatTile label={st.totalDone} value={stats.totalDone.toLocaleString(locale)} />
+        <StatTile label={st.formedCount} value={String(stats.established.length)} />
       </div>
 
       <Card className="p-5">
-        <h2 className="text-lg font-extrabold">Cât s-a făcut în fiecare săptămână</h2>
-        <p className="mb-5 text-sm text-ink-soft">
-          Ultimele {stats.weeks.length} săptămâni. Coloana deschisă e săptămâna în curs.
-        </p>
+        <h2 className="text-lg font-extrabold">{st.chartTitle}</h2>
+        <p className="mb-5 text-sm text-ink-soft">{st.chartSubtitle(stats.weeks.length)}</p>
         <WeeklyChart weeks={stats.weeks} />
       </Card>
 
       {stats.habits.length > 0 && (
         <Card className="p-5">
-          <h2 className="text-lg font-extrabold">Pe deprinderi</h2>
-          <p className="mb-4 text-sm text-ink-soft">Ultimele 4 săptămâni.</p>
+          <h2 className="text-lg font-extrabold">{st.byHabit}</h2>
+          <p className="mb-4 text-sm text-ink-soft">{st.lastFourWeeksNote}</p>
           <ul className="flex flex-col gap-4">
             {[...stats.habits]
               .sort((a, b) => (percent(b) ?? 0) - (percent(a) ?? 0))
@@ -140,7 +139,7 @@ function StatsBody({ stats, name }: { stats: StatsDto; name: string }) {
                         aria-valuemin={0}
                         aria-valuemax={100}
                         aria-valuenow={p}
-                        aria-label={`${habit.title}: ${habit.done} din ${habit.total}`}
+                        aria-label={`${habit.title}: ${st.doneOf(habit.done, habit.total)}`}
                       >
                         <div
                           className="h-full rounded-full bg-success-500"
@@ -148,16 +147,15 @@ function StatsBody({ stats, name }: { stats: StatsDto; name: string }) {
                         />
                       </div>
                       <div className="mt-1 flex items-center gap-3 text-xs text-ink-muted">
-                        <span>
-                          {habit.done} din {habit.total}
-                        </span>
+                        <span>{st.doneOf(habit.done, habit.total)}</span>
                         {habit.streak > 1 && (
                           <span className="flex items-center gap-1 font-bold text-amber-700">
                             <Flame className="size-3.5" aria-hidden />
-                            {habit.kind === 'TIMES_PER_WEEK'
-                              ? countLabel(habit.streak, 'săptămână', 'săptămâni')
-                              : countLabel(habit.streak, 'zi', 'zile')}{' '}
-                            la rând
+                            {st.inARow(
+                              habit.kind === 'TIMES_PER_WEEK'
+                                ? t.dates.weeks(habit.streak)
+                                : t.dates.days(habit.streak),
+                            )}
                           </span>
                         )}
                       </div>
@@ -170,12 +168,9 @@ function StatsBody({ stats, name }: { stats: StatsDto; name: string }) {
       )}
 
       <Card className="p-5">
-        <h2 className="text-lg font-extrabold">Deprinderi formate</h2>
+        <h2 className="text-lg font-extrabold">{st.formedTitle}</h2>
         {stats.established.length === 0 ? (
-          <p className="mt-1 text-sm text-ink-soft">
-            Când o deprindere devine obișnuință, marcheaz-o „formată” din lista de deprinderi. Va
-            apărea aici.
-          </p>
+          <p className="mt-1 text-sm text-ink-soft">{st.formedEmpty}</p>
         ) : (
           <ul className="mt-4 grid gap-3 sm:grid-cols-2">
             {stats.established.map((habit) => {
@@ -196,8 +191,8 @@ function StatsBody({ stats, name }: { stats: StatsDto; name: string }) {
                   <div className="min-w-0">
                     <p className="truncate font-bold">{habit.title}</p>
                     <p className="text-sm text-ink-soft">
-                      Formată pe {formatDate(habit.endedOn)}
-                      {days > 0 && ` · după ${countLabel(days, 'zi', 'zile')}`}
+                      {st.formedOn(formatDate(habit.endedOn, t))}
+                      {days > 0 && ` · ${st.after(t.dates.days(days))}`}
                     </p>
                   </div>
                 </li>

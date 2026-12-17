@@ -9,17 +9,19 @@ import { FamilyPage } from '@/pages/family/family-page';
 import { SettingsPage } from '@/pages/settings/settings-page';
 import { StatsPage } from '@/pages/stats/stats-page';
 import { HabitEditorPage } from '@/pages/habits/habit-editor-page';
+import { useT } from '@/i18n';
 import { HabitsPage } from '@/pages/habits/habits-page';
 import { PrintPage } from '@/pages/print/print-page';
 import { TodayPage } from '@/pages/today/today-page';
 import { WeekPage } from '@/pages/week/week-page';
 
 function Splash() {
+  const t = useT();
   return (
     <div
       className="flex min-h-dvh items-center justify-center"
       role="status"
-      aria-label="Se încarcă"
+      aria-label={t.common.loading}
     >
       <LoaderCircle className="size-8 animate-spin text-brand-500" aria-hidden />
     </div>

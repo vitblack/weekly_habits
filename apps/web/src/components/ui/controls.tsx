@@ -1,6 +1,7 @@
 import { Minus, Plus } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
+import { useT } from '@/i18n';
 
 /** Pick one of a few options; a radio group under the hood. */
 export function Segmented<T extends string>({
@@ -8,17 +9,23 @@ export function Segmented<T extends string>({
   value,
   options,
   onChange,
+  columns = 4,
 }: {
   label: string;
   value: T;
   options: { value: T; label: string }[];
   onChange(value: T): void;
+  /** On wider screens; phones always use two. */
+  columns?: 2 | 4;
 }) {
   return (
     <div
       role="radiogroup"
       aria-label={label}
-      className="grid grid-cols-2 gap-1 rounded-2xl bg-canvas p-1 sm:grid-cols-4"
+      className={cn(
+        'grid grid-cols-2 gap-1 rounded-2xl bg-canvas p-1',
+        columns === 4 && 'sm:grid-cols-4',
+      )}
     >
       {options.map((o) => (
         <button
@@ -85,6 +92,7 @@ export function Stepper({
   onChange(value: number): void;
   label: string;
 }) {
+  const t = useT();
   const btn =
     'flex size-11 cursor-pointer items-center justify-center rounded-xl border-2 border-line hover:bg-canvas disabled:opacity-40';
   return (
@@ -94,7 +102,7 @@ export function Stepper({
         className={btn}
         onClick={() => onChange(value - 1)}
         disabled={value <= min}
-        aria-label="Mai puțin"
+        aria-label={t.common.less}
       >
         <Minus className="size-5" aria-hidden />
       </button>
@@ -106,7 +114,7 @@ export function Stepper({
         className={btn}
         onClick={() => onChange(value + 1)}
         disabled={value >= max}
-        aria-label="Mai mult"
+        aria-label={t.common.more}
       >
         <Plus className="size-5" aria-hidden />
       </button>

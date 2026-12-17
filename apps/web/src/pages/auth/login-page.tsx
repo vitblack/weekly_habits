@@ -11,9 +11,11 @@ import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { AuthLayout } from '@/layouts/auth-layout';
 import { errorMessage } from '@/lib/errors';
+import { useT } from '@/i18n';
 
 export function LoginPage() {
   const { login } = useSession();
+  const t = useT();
   const [error, setError] = useState<string | null>(null);
   const { register, handleSubmit, formState } = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),
@@ -30,38 +32,39 @@ export function LoginPage() {
 
   return (
     <AuthLayout
-      title="Bine ai revenit"
-      subtitle="Intră în contul tău de părinte sau personal."
+      title={t.auth.loginTitle}
+      subtitle={t.auth.loginSubtitle}
       footer={
         <>
-          Nu ai cont?{' '}
+          {t.auth.noAccount}{' '}
           <Link to="/register" className="font-bold text-brand-500 hover:underline">
-            Creează unul gratuit
+            {t.auth.createFree}
           </Link>
         </>
       }
     >
       <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
         <FormError message={error} />
-        <Field label="Email" error={formState.errors.email?.message}>
+        <Field label={t.auth.email} error={formState.errors.email?.message}>
           <Input type="email" autoComplete="email" inputMode="email" {...register('email')} />
         </Field>
-        <Field label="Parolă" error={formState.errors.password?.message}>
+        <Field label={t.auth.password} error={formState.errors.password?.message}>
           <Input type="password" autoComplete="current-password" {...register('password')} />
         </Field>
         <Button type="submit" size="lg" loading={formState.isSubmitting} className="mt-2">
-          Intră
+          {t.auth.signIn}
         </Button>
       </form>
 
       <div className="my-6 flex items-center gap-3 text-sm text-ink-muted">
-        <span className="h-px flex-1 bg-line" /> sau <span className="h-px flex-1 bg-line" />
+        <span className="h-px flex-1 bg-line" /> {t.common.or}{' '}
+        <span className="h-px flex-1 bg-line" />
       </div>
       <Link
         to="/child"
-        className="flex h-12 items-center justify-center gap-2 rounded-xl border-2 border-dashed border-brand-200 font-bold text-brand-600 transition-colors hover:bg-brand-50"
+        className="flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 border-dashed border-brand-200 px-3 py-2 text-center font-bold text-brand-600 transition-colors hover:bg-brand-50"
       >
-        <Baby className="size-5" aria-hidden /> Sunt copil — intru cu codul familiei
+        <Baby className="size-5" aria-hidden /> {t.auth.childEntry}
       </Link>
     </AuthLayout>
   );

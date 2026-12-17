@@ -9,6 +9,7 @@ import { Card } from '@/components/ui/card';
 import { Dialog } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { useT } from '@/i18n';
 import { api, downloadFile } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { CardTitle } from './card-title';
@@ -18,6 +19,8 @@ export function PrivacyCard() {
   const me = useMe();
   const { logout } = useSession();
   const navigate = useNavigate();
+  const t = useT();
+  const st = t.settings;
   const [error, setError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -65,43 +68,36 @@ export function PrivacyCard() {
 
   return (
     <Card className="flex flex-col gap-5 p-6">
-      <CardTitle icon={<ShieldCheck className="size-5" aria-hidden />}>Datele mele</CardTitle>
+      <CardTitle icon={<ShieldCheck className="size-5" aria-hidden />}>{st.myData}</CardTitle>
       <div className="flex flex-col items-start gap-3">
-        <p className="text-ink-soft">
-          Descarcă o copie cu tot ce păstrăm despre cont
-          {children.length ? ' și despre copii' : ''}: profiluri, deprinderi și bifări.
-        </p>
+        <p className="text-ink-soft">{st.exportBody(children.length > 0)}</p>
         <Button variant="secondary" loading={exporting} onClick={() => void download()}>
-          <Download className="size-4" aria-hidden /> Descarcă datele (JSON)
+          <Download className="size-4" aria-hidden /> {st.exportButton}
         </Button>
         <FormError message={error} />
       </div>
       <hr className="border-line" />
       <div className="flex flex-col items-start gap-3">
-        <p className="text-ink-soft">Ștergerea contului este definitivă și nu poate fi anulată.</p>
+        <p className="text-ink-soft">{st.deleteBody}</p>
         <Button
           variant="ghost"
           className="text-danger-500 hover:bg-danger-50"
           onClick={() => setConfirming(true)}
         >
-          <Trash2 className="size-4" aria-hidden /> Șterge contul
+          <Trash2 className="size-4" aria-hidden /> {st.deleteAccount}
         </Button>
       </div>
 
-      <Dialog open={confirming} onClose={close} title="Ștergi contul?">
+      <Dialog open={confirming} onClose={close} title={st.deleteTitle}>
         <form className="flex flex-col gap-5" onSubmit={(e) => void remove(e)}>
           <div className="flex flex-col gap-2 text-ink-soft">
-            <p>Se șterg definitiv contul tău, deprinderile și toate bifările.</p>
+            <p>{st.deleteWhat}</p>
             {takesChildren && children.length > 0 && (
-              <p>
-                {children.length === 1 ? 'Se șterge și profilul lui ' : 'Se șterg și profilurile: '}
-                <strong className="text-ink">{children.map((c) => c.name).join(', ')}</strong>, cu
-                tot istoricul.
-              </p>
+              <p>{st.deleteChildren(children.map((c) => c.name).join(', '), children.length)}</p>
             )}
-            <p>Dacă vrei o copie, descarc-o înainte.</p>
+            <p>{st.downloadFirst}</p>
           </div>
-          <Field label="Parola, ca să confirmi">
+          <Field label={st.confirmPassword}>
             <Input
               type="password"
               autoComplete="current-password"
@@ -113,7 +109,7 @@ export function PrivacyCard() {
           <FormError message={deleteError} />
           <div className="flex gap-3">
             <Button type="button" variant="secondary" className="flex-1" onClick={close}>
-              Renunță
+              {t.common.cancel}
             </Button>
             <Button
               type="submit"
@@ -122,7 +118,7 @@ export function PrivacyCard() {
               loading={deleting}
               disabled={!password}
             >
-              Șterge definitiv
+              {st.deleteForever}
             </Button>
           </div>
         </form>

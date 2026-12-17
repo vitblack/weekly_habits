@@ -1,6 +1,7 @@
 import { X } from 'lucide-react';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
+import { useT } from '@/i18n';
 
 interface DialogProps {
   open: boolean;
@@ -15,6 +16,7 @@ interface DialogProps {
  * rest of the page is inert. A bottom sheet on phones, centred on larger screens.
  */
 export function Dialog({ open, onClose, title, children, className }: DialogProps) {
+  const t = useT();
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -46,7 +48,7 @@ export function Dialog({ open, onClose, title, children, className }: DialogProp
               type="button"
               onClick={onClose}
               className="flex size-10 cursor-pointer items-center justify-center rounded-xl text-ink-soft hover:bg-canvas"
-              aria-label="Închide"
+              aria-label={t.common.close}
             >
               <X className="size-5" aria-hidden />
             </button>

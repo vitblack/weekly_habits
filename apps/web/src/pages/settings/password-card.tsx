@@ -17,10 +17,12 @@ import { useToast } from '@/components/ui/toast';
 import { api, setAccessToken } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { CardTitle } from './card-title';
+import { useT } from '@/i18n';
 
 export function PasswordCard() {
   const { setMe } = useSession();
   const toast = useToast();
+  const t = useT();
   const [error, setError] = useState<string | null>(null);
   const { register, handleSubmit, formState, reset } = useForm<ChangePasswordInput>({
     resolver: zodResolver(changePasswordSchema),
@@ -34,7 +36,7 @@ export function PasswordCard() {
       setAccessToken(session.accessToken);
       setMe(session.me);
       reset();
-      toast({ message: 'Parola a fost schimbată. Celelalte dispozitive au fost deconectate.' });
+      toast({ message: t.settings.passwordChanged });
     } catch (e) {
       setError(errorMessage(e));
     }
@@ -43,20 +45,22 @@ export function PasswordCard() {
   return (
     <Card className="p-6">
       <form className="flex flex-col gap-5" onSubmit={(e) => void onSubmit(e)} noValidate>
-        <CardTitle icon={<KeyRound className="size-5" aria-hidden />}>Parola</CardTitle>
-        <Field label="Parola actuală" error={formState.errors.currentPassword?.message}>
+        <CardTitle icon={<KeyRound className="size-5" aria-hidden />}>
+          {t.settings.password}
+        </CardTitle>
+        <Field label={t.settings.currentPassword} error={formState.errors.currentPassword?.message}>
           <Input type="password" autoComplete="current-password" {...register('currentPassword')} />
         </Field>
         <Field
-          label="Parola nouă"
-          hint="Cel puțin 8 caractere. Vei rămâne conectat doar pe acest dispozitiv."
+          label={t.settings.newPassword}
+          hint={t.settings.newPasswordHint}
           error={formState.errors.newPassword?.message}
         >
           <Input type="password" autoComplete="new-password" {...register('newPassword')} />
         </Field>
         <FormError message={error} />
         <Button type="submit" className="self-start" loading={formState.isSubmitting}>
-          Schimbă parola
+          {t.settings.changePassword}
         </Button>
       </form>
     </Card>

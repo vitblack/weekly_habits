@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { V } from './validation.js';
 import { isValidTimeZone } from './dates.js';
 import { hexColorSchema } from './habit.js';
 
@@ -16,14 +17,14 @@ export type AccountType = (typeof ACCOUNT_TYPES)[number];
 export const LOCALES = ['ro', 'en'] as const;
 export type Locale = (typeof LOCALES)[number];
 
-export const timeZoneSchema = z.string().refine(isValidTimeZone, 'Fus orar invalid');
-export const pinSchema = z.string().regex(/^\d{4,6}$/, 'PIN-ul are 4–6 cifre');
-const nameSchema = z.string().trim().min(1, 'Numele este obligatoriu').max(40);
-const passwordSchema = z.string().min(8, 'Parola are cel puțin 8 caractere').max(128);
+export const timeZoneSchema = z.string().refine(isValidTimeZone, V.timeZone);
+export const pinSchema = z.string().regex(/^\d{4,6}$/, V.pin);
+const nameSchema = z.string().trim().min(1, V.nameRequired).max(40);
+const passwordSchema = z.string().min(8, V.passwordLength).max(128);
 
 export const registerSchema = z.object({
   name: nameSchema,
-  email: z.email('Email invalid').toLowerCase(),
+  email: z.email(V.email).toLowerCase(),
   password: passwordSchema,
   accountType: z.enum(ACCOUNT_TYPES),
   timezone: timeZoneSchema.default('Europe/Chisinau'),
@@ -32,8 +33,8 @@ export const registerSchema = z.object({
 export type RegisterInput = z.input<typeof registerSchema>;
 
 export const loginSchema = z.object({
-  email: z.email('Email invalid').toLowerCase(),
-  password: z.string().min(1, 'Parola este obligatorie'),
+  email: z.email(V.email).toLowerCase(),
+  password: z.string().min(1, V.passwordRequired),
 });
 export type LoginInput = z.input<typeof loginSchema>;
 
@@ -43,7 +44,7 @@ export const childLoginSchema = z.object({
     .string()
     .trim()
     .toUpperCase()
-    .regex(/^[A-Z0-9]{6}$/, 'Codul familiei are 6 caractere'),
+    .regex(/^[A-Z0-9]{6}$/, V.familyCode),
   childId: z.uuid(),
   pin: pinSchema,
 });
@@ -63,18 +64,18 @@ export type UpdateChildInput = z.input<typeof updateChildSchema>;
 
 export const changePasswordSchema = z
   .object({
-    currentPassword: z.string().min(1, 'Parola actuală este obligatorie'),
+    currentPassword: z.string().min(1, V.currentPasswordRequired),
     newPassword: passwordSchema,
   })
   .refine((v) => v.currentPassword !== v.newPassword, {
     path: ['newPassword'],
-    message: 'Parola nouă trebuie să fie diferită',
+    message: V.passwordUnchanged,
   });
 export type ChangePasswordInput = z.input<typeof changePasswordSchema>;
 
 /** Deleting an account is confirmed with its password. */
 export const deleteAccountSchema = z.object({
-  password: z.string().min(1, 'Scrie parola ca să confirmi'),
+  password: z.string().min(1, V.confirmWithPassword),
 });
 export type DeleteAccountInput = z.input<typeof deleteAccountSchema>;
 

@@ -14,19 +14,14 @@ import { Button } from '@/components/ui/button';
 import { Segmented, Stepper, Switch, Toggle } from '@/components/ui/controls';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { translateMessage, useT } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { errorMessage } from '@/lib/errors';
-import { WEEKDAY_LETTER, WEEKDAY_LONG } from './describe';
 import { DEFAULT_ICON, HABIT_ICONS } from './icons';
 import { useSaveHabit } from './queries';
 import type { HabitTemplate } from './templates';
 
-const KIND_OPTIONS: { value: HabitKind; label: string }[] = [
-  { value: 'DAILY', label: 'Zilnic' },
-  { value: 'WEEKDAYS', label: 'Anumite zile' },
-  { value: 'TIMES_PER_WEEK', label: 'De X ori / săpt.' },
-  { value: 'MONTHLY_GOAL', label: 'Obiectiv lunar' },
-];
+const KINDS: HabitKind[] = ['DAILY', 'WEEKDAYS', 'TIMES_PER_WEEK', 'MONTHLY_GOAL'];
 
 type Errors = Partial<Record<keyof CreateHabitInput | 'form', string>>;
 
@@ -41,7 +36,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 interface HabitFormProps {
   habit?: HabitDto;
-  template?: HabitTemplate;
+  template?: HabitTemplate & { title: string };
   defaultAssigneeId?: string;
   onDone(): void;
 }
@@ -49,6 +44,9 @@ interface HabitFormProps {
 export function HabitForm({ habit, template, defaultAssigneeId, onDone }: HabitFormProps) {
   const me = useMe();
   const save = useSaveHabit();
+  const t = useT();
+  const f = t.habitForm;
+  const shown = (message: string | undefined) => message && translateMessage(message, t);
   const today = todayInTimeZone(me.user.timezone);
   const profiles = me.profiles;
 
@@ -111,19 +109,19 @@ export function HabitForm({ habit, template, defaultAssigneeId, onDone }: HabitF
 
   return (
     <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-6" noValidate>
-      <FormError message={errors.form} />
+      <FormError message={shown(errors.form)} />
 
-      <Section title="Ce deprindere?">
-        <Field label="Titlu" error={errors.title}>
+      <Section title={f.what}>
+        <Field label={f.titleLabel} error={errors.title}>
           <Input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="ex. Îmi fac patul"
+            placeholder={f.titlePlaceholder}
             maxLength={80}
           />
         </Field>
         <fieldset>
-          <legend className="mb-1.5 text-sm font-bold text-ink-soft">Iconiță</legend>
+          <legend className="mb-1.5 text-sm font-bold text-ink-soft">{f.icon}</legend>
           <div className="grid grid-cols-6 gap-2 sm:grid-cols-10">
             {Object.entries(HABIT_ICONS).map(([key, Icon]) => (
               <label
@@ -141,7 +139,7 @@ export function HabitForm({ habit, template, defaultAssigneeId, onDone }: HabitF
                   className="sr-only"
                   checked={icon === key}
                   onChange={() => setIcon(key)}
-                  aria-label={key}
+                  aria-label={f.iconNames[key] ?? key}
                 />
                 <Icon className="size-5" aria-hidden />
               </label>
@@ -151,7 +149,7 @@ export function HabitForm({ habit, template, defaultAssigneeId, onDone }: HabitF
       </Section>
 
       {profiles.length > 1 && (
-        <Section title="Pentru cine?">
+        <Section title={f.forWhom}>
           <div className="flex flex-wrap gap-2">
             {profiles.map((p) => (
               <Toggle
@@ -161,28 +159,30 @@ export function HabitForm({ habit, template, defaultAssigneeId, onDone }: HabitF
                 className="pr-4 pl-1.5"
               >
                 <Avatar name={p.name} color={p.accentColor} size="sm" />
-                {p.id === me.user.id ? `${p.name} (eu)` : p.name}
+                {p.id === me.user.id ? f.me(p.name) : p.name}
               </Toggle>
             ))}
           </div>
-          {errors.assigneeIds && <p className="text-sm text-danger-500">{errors.assigneeIds}</p>}
+          {errors.assigneeIds && (
+            <p className="text-sm text-danger-500">{shown(errors.assigneeIds)}</p>
+          )}
         </Section>
       )}
 
-      <Section title="Cât de des?">
+      <Section title={f.howOften}>
         <Segmented<HabitKind>
-          label="Frecvența"
+          label={f.frequency}
           value={kind}
-          options={KIND_OPTIONS}
+          options={KINDS.map((value) => ({ value, label: f.kinds[value] }))}
           onChange={setKind}
         />
         {kind === 'WEEKDAYS' && (
           <div>
             <div className="grid grid-cols-7 gap-1.5">
-              {WEEKDAY_LETTER.map((letter, day) => (
+              {t.dates.weekdayLetters.map((letter, day) => (
                 <Toggle
                   key={day}
-                  label={WEEKDAY_LONG[day]}
+                  label={t.dates.weekdaysLong[day]}
                   pressed={weekdays.includes(day)}
                   onPressedChange={(on) => setWeekdays((d) => toggleIn(d, day, on))}
                   className="h-12"
@@ -191,14 +191,16 @@ export function HabitForm({ habit, template, defaultAssigneeId, onDone }: HabitF
                 </Toggle>
               ))}
             </div>
-            {errors.weekdays && <p className="mt-1.5 text-sm text-danger-500">{errors.weekdays}</p>}
+            {errors.weekdays && (
+              <p className="mt-1.5 text-sm text-danger-500">{shown(errors.weekdays)}</p>
+            )}
           </div>
         )}
         {kind === 'TIMES_PER_WEEK' && (
           <div className="flex items-center justify-between gap-4 rounded-2xl bg-canvas p-4">
-            <span className="text-ink-soft">În orice zile, de câte ori pe săptămână?</span>
+            <span className="text-ink-soft">{f.timesQuestion}</span>
             <Stepper
-              label="Ori pe săptămână"
+              label={f.timesLabel}
               value={timesPerWeek}
               min={1}
               max={7}
@@ -207,23 +209,21 @@ export function HabitForm({ habit, template, defaultAssigneeId, onDone }: HabitF
           </div>
         )}
         {kind === 'MONTHLY_GOAL' && (
-          <p className="rounded-2xl bg-canvas p-4 text-ink-soft">
-            Un obiectiv pentru toată luna, bifat o singură dată când e atins (ex. „Termin cartea”).
-          </p>
+          <p className="rounded-2xl bg-canvas p-4 text-ink-soft">{f.monthlyExplain}</p>
         )}
         {kind !== 'MONTHLY_GOAL' && (
           <Switch
             checked={optional}
             onChange={setOptional}
-            label="Doar dacă este nevoie"
-            description="Se poate marca „nu a fost cazul”, fără să strice seria."
+            label={f.optional}
+            description={f.optionalHint}
           />
         )}
       </Section>
 
-      <Section title="Din ce zi începe?">
+      <Section title={f.when}>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Începe pe" error={errors.startDate}>
+          <Field label={f.startsOn} error={errors.startDate}>
             <Input
               type="date"
               value={startDate}
@@ -231,7 +231,7 @@ export function HabitForm({ habit, template, defaultAssigneeId, onDone }: HabitF
               required
             />
           </Field>
-          <Field label="Se termină (opțional)" error={errors.endDate}>
+          <Field label={f.endsOn} error={errors.endDate}>
             <Input
               type="date"
               value={endDate}
@@ -243,16 +243,16 @@ export function HabitForm({ habit, template, defaultAssigneeId, onDone }: HabitF
       </Section>
 
       {kind !== 'MONTHLY_GOAL' && (
-        <Section title="Reamintiri">
+        <Section title={f.reminders}>
           {reminders.map((time, i) => (
             <div key={i} className="flex items-center gap-2">
               <BellRing className="size-5 text-ink-muted" aria-hidden />
               <Input
                 type="time"
                 value={time}
-                aria-label={`Reamintire ${i + 1}`}
+                aria-label={f.reminderN(i + 1)}
                 onChange={(e) =>
-                  setReminders((r) => r.map((t, j) => (j === i ? e.target.value : t)))
+                  setReminders((r) => r.map((v, j) => (j === i ? e.target.value : v)))
                 }
                 className="w-36"
               />
@@ -260,7 +260,7 @@ export function HabitForm({ habit, template, defaultAssigneeId, onDone }: HabitF
                 type="button"
                 variant="ghost"
                 size="icon"
-                aria-label="Șterge reamintirea"
+                aria-label={f.deleteReminder}
                 onClick={() => setReminders((r) => r.filter((_, j) => j !== i))}
               >
                 <X className="size-5" aria-hidden />
@@ -268,7 +268,7 @@ export function HabitForm({ habit, template, defaultAssigneeId, onDone }: HabitF
             </div>
           ))}
           {errors.reminderTimes && (
-            <p className="text-sm text-danger-500">{errors.reminderTimes}</p>
+            <p className="text-sm text-danger-500">{shown(errors.reminderTimes)}</p>
           )}
           {reminders.length < 6 && (
             <Button
@@ -278,7 +278,7 @@ export function HabitForm({ habit, template, defaultAssigneeId, onDone }: HabitF
               className="self-start"
               onClick={() => setReminders((r) => [...r, r.length ? '20:00' : '08:00'])}
             >
-              <Plus className="size-4" aria-hidden /> Adaugă o reamintire
+              <Plus className="size-4" aria-hidden /> {f.addReminder}
             </Button>
           )}
         </Section>
@@ -286,10 +286,10 @@ export function HabitForm({ habit, template, defaultAssigneeId, onDone }: HabitF
 
       <div className="sticky bottom-0 -mx-1 flex gap-3 bg-gradient-to-t from-paper via-paper to-transparent px-1 pt-4 pb-1">
         <Button type="button" variant="secondary" className="flex-1" onClick={onDone}>
-          Renunță
+          {t.common.cancel}
         </Button>
         <Button type="submit" className="flex-1" loading={save.isPending}>
-          {habit ? 'Salvează' : 'Creează'}
+          {habit ? t.common.save : f.create}
         </Button>
       </div>
     </form>

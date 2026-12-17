@@ -1,1 +1,1 @@
-export { weekMonthLabel, WeeklySheet } from './weekly-sheet.js';
+export { weekMonthLabel, WeeklySheet, type SheetLocale } from './weekly-sheet.js';

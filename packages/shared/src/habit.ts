@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { V } from './validation.js';
 import { isLocalDate } from './dates.js';
 
 export const HABIT_KINDS = ['DAILY', 'WEEKDAYS', 'TIMES_PER_WEEK', 'MONTHLY_GOAL'] as const;
@@ -12,14 +13,12 @@ export type HabitStatus = (typeof HABIT_STATUSES)[number];
 export const LOG_STATUSES = ['DONE', 'SKIPPED'] as const;
 export type LogStatus = (typeof LOG_STATUSES)[number];
 
-export const localDateSchema = z.string().refine(isLocalDate, 'Dată invalidă (YYYY-MM-DD)');
-export const timeOfDaySchema = z
-  .string()
-  .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Oră invalidă (HH:mm)');
-export const hexColorSchema = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Culoare invalidă');
+export const localDateSchema = z.string().refine(isLocalDate, V.date);
+export const timeOfDaySchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, V.time);
+export const hexColorSchema = z.string().regex(/^#[0-9a-fA-F]{6}$/, V.color);
 
 const habitFields = {
-  title: z.string().trim().min(1, 'Titlul este obligatoriu').max(80),
+  title: z.string().trim().min(1, V.titleRequired).max(80),
   description: z.string().trim().max(500).optional(),
   icon: z.string().trim().max(16).optional(),
   color: hexColorSchema.optional(),
@@ -33,7 +32,7 @@ const habitFields = {
   startDate: localDateSchema,
   endDate: localDateSchema.optional(),
   /** Profiles that follow this habit; at least one. */
-  assigneeIds: z.array(z.uuid()).min(1, 'Alege cel puțin o persoană'),
+  assigneeIds: z.array(z.uuid()).min(1, V.assigneeRequired),
   reminderTimes: z.array(timeOfDaySchema).max(6).default([]),
 };
 
@@ -47,20 +46,20 @@ type HabitShape = {
 
 function checkHabitRules(habit: HabitShape, ctx: z.RefinementCtx) {
   if (habit.kind === 'WEEKDAYS' && !habit.weekdays?.length) {
-    ctx.addIssue({ code: 'custom', path: ['weekdays'], message: 'Alege cel puțin o zi' });
+    ctx.addIssue({ code: 'custom', path: ['weekdays'], message: V.weekdayRequired });
   }
   if (habit.kind === 'TIMES_PER_WEEK' && !habit.timesPerWeek) {
     ctx.addIssue({
       code: 'custom',
       path: ['timesPerWeek'],
-      message: 'Alege de câte ori pe săptămână',
+      message: V.timesPerWeekRequired,
     });
   }
   if (habit.startDate && habit.endDate && habit.endDate < habit.startDate) {
     ctx.addIssue({
       code: 'custom',
       path: ['endDate'],
-      message: 'Data de sfârșit este înaintea datei de început',
+      message: V.endBeforeStart,
     });
   }
 }
@@ -110,9 +109,9 @@ export type PrintQuery = z.output<typeof printQuerySchema>;
 /** Habits and check-ins for some profiles over a date range (at most ~2 months). */
 export const trackerQuerySchema = z
   .object({ from: localDateSchema, to: localDateSchema, profileIds: profileIdsParam })
-  .refine((q) => q.from <= q.to, { message: 'from după to', path: ['to'] })
+  .refine((q) => q.from <= q.to, { message: V.rangeOrder, path: ['to'] })
   .refine((q) => (Date.parse(q.to) - Date.parse(q.from)) / 86_400_000 <= 62, {
-    message: 'Interval prea mare (max. 62 de zile)',
+    message: V.rangeTooLong,
     path: ['to'],
   });
 export type TrackerQuery = z.output<typeof trackerQuerySchema>;

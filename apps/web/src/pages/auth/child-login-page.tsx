@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { AuthLayout } from '@/layouts/auth-layout';
 import { api, ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
+import { useT } from '@/i18n';
 
 interface ChildProfile {
   id: string;
@@ -24,6 +25,7 @@ const FAMILY_CODE_KEY = 'wh_family_code';
 /** Family code → "who are you?" → PIN. The code is remembered on this device. */
 export function ChildLoginPage() {
   const { childLogin } = useSession();
+  const t = useT();
   const [code, setCode] = useState(() => localStorage.getItem(FAMILY_CODE_KEY) ?? '');
   const [family, setFamily] = useState<{ familyName: string; children: ChildProfile[] } | null>(
     null,
@@ -72,17 +74,13 @@ export function ChildLoginPage() {
 
   const back = (
     <Link to="/login" className="font-bold text-brand-500 hover:underline">
-      Sunt părinte
+      {t.auth.imParent}
     </Link>
   );
 
   if (!family) {
     return (
-      <AuthLayout
-        title="Salut!"
-        subtitle="Scrie codul familiei tale. Îl găsește părintele în aplicație."
-        footer={back}
-      >
+      <AuthLayout title={t.auth.childHello} subtitle={t.auth.childCodeSubtitle} footer={back}>
         <form
           className="flex flex-col gap-4"
           onSubmit={(e) => {
@@ -91,7 +89,7 @@ export function ChildLoginPage() {
           }}
         >
           <FormError message={error} />
-          <Field label="Codul familiei">
+          <Field label={t.auth.familyCode}>
             <Input
               value={code}
               onChange={(e) =>
@@ -110,7 +108,7 @@ export function ChildLoginPage() {
             />
           </Field>
           <Button type="submit" size="lg" loading={busy} disabled={code.length !== 6}>
-            Mai departe
+            {t.common.continue}
           </Button>
         </form>
       </AuthLayout>
@@ -119,9 +117,9 @@ export function ChildLoginPage() {
 
   if (!child) {
     return (
-      <AuthLayout title="Cine ești?" subtitle={family.familyName} footer={back}>
+      <AuthLayout title={t.auth.whoAreYou} subtitle={family.familyName} footer={back}>
         {family.children.length === 0 ? (
-          <p className="text-ink-soft">Părintele nu a adăugat încă niciun copil în familie.</p>
+          <p className="text-ink-soft">{t.auth.noChildren}</p>
         ) : (
           <ul className="grid grid-cols-2 gap-3">
             {family.children.map((c) => (
@@ -139,14 +137,14 @@ export function ChildLoginPage() {
           </ul>
         )}
         <Button variant="ghost" className="mt-4 w-full" onClick={() => setFamily(null)}>
-          Alt cod de familie
+          {t.auth.otherCode}
         </Button>
       </AuthLayout>
     );
   }
 
   return (
-    <AuthLayout title={`Bună, ${child.name}!`} subtitle="Scrie PIN-ul tău." footer={back}>
+    <AuthLayout title={t.auth.childGreeting(child.name)} subtitle={t.auth.typePin} footer={back}>
       <div className="flex flex-col gap-5">
         <FormError message={error} />
         <PinPad
@@ -158,7 +156,7 @@ export function ChildLoginPage() {
         />
         {family.children.length > 1 && (
           <Button variant="ghost" onClick={() => (setChild(null), setPin(''), setError(null))}>
-            <ArrowLeft className="size-4" aria-hidden /> Nu sunt {child.name}
+            <ArrowLeft className="size-4" aria-hidden /> {t.auth.notMe(child.name)}
           </Button>
         )}
       </div>

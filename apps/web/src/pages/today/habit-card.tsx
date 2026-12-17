@@ -2,6 +2,7 @@ import type { HabitDto, LogStatus } from '@weekly-habits/shared';
 import { Check, Flame } from 'lucide-react';
 import { habitIcon } from '@/habits/icons';
 import { cn } from '@/lib/cn';
+import { useT } from '@/i18n';
 
 interface HabitCardProps {
   habit: HabitDto;
@@ -25,6 +26,7 @@ export function HabitCard({
   onSkip,
 }: HabitCardProps) {
   const Icon = habitIcon(habit.icon);
+  const t = useT();
   const done = status === 'DONE';
   const skipped = status === 'SKIPPED';
   const weekMet = week && week.done >= week.target && !done;
@@ -42,7 +44,7 @@ export function HabitCard({
         onClick={onToggle}
         aria-pressed={done}
         className="absolute inset-0 cursor-pointer rounded-card"
-        aria-label={`${habit.title}: ${done ? 'făcut, apasă ca să anulezi' : 'apasă când e gata'}`}
+        aria-label={t.tracking.cardLabel(habit.title, done)}
       />
       <span
         className="pointer-events-none flex size-12 shrink-0 items-center justify-center rounded-2xl"
@@ -59,15 +61,13 @@ export function HabitCard({
           {streak > 1 && (
             <span className="inline-flex items-center gap-1 font-bold text-amber-600">
               <Flame className="size-4" aria-hidden />
-              {streak} {habit.kind === 'TIMES_PER_WEEK' ? 'săpt.' : 'zile'}
+              {habit.kind === 'TIMES_PER_WEEK'
+                ? t.tracking.streakWeeks(streak)
+                : t.tracking.streakDays(streak)}
             </span>
           )}
-          {week && (
-            <span>
-              {week.done} din {week.target} săptămâna asta
-            </span>
-          )}
-          {skipped && <span>Nu a fost cazul</span>}
+          {week && <span>{t.tracking.thisWeek(week.done, week.target)}</span>}
+          {skipped && <span>{t.tracking.skipped}</span>}
         </span>
       </span>
       {habit.optional && !done && (
@@ -76,7 +76,7 @@ export function HabitCard({
           onClick={onSkip}
           className="relative z-10 h-9 cursor-pointer rounded-lg px-2.5 text-xs font-bold text-ink-soft hover:bg-canvas"
         >
-          {skipped ? 'Anulează' : 'Nu e cazul'}
+          {skipped ? t.common.undo : t.tracking.skip}
         </button>
       )}
       <span
