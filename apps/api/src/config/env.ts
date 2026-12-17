@@ -13,6 +13,13 @@ const envSchema = z.object({
     .positive()
     .default(15 * 60),
   REFRESH_TTL_DAYS: z.coerce.number().int().positive().default(30),
+  /** Redis for the notification scheduler; reminders are not sent without it. */
+  REDIS_URL: z.url().optional(),
+  /** Set to false to run an API instance that does not send scheduled notifications. */
+  NOTIFICATIONS_SCHEDULER: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((v) => v === 'true'),
   /** Web Push keys (`pnpm --filter @weekly-habits/api vapid`); push is off without them. */
   VAPID_PUBLIC_KEY: z.string().min(1).optional(),
   VAPID_PRIVATE_KEY: z.string().min(1).optional(),

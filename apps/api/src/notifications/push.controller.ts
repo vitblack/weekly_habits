@@ -1,16 +1,21 @@
 import { Body, Controller, Delete, Get, Headers, HttpCode, Post, Put } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import {
+  pushActionSchema,
   pushSubscriptionSchema,
   pushUnsubscribeSchema,
   type PushSubscriptionInput,
 } from '@weekly-habits/shared';
-import { CurrentUser, type AuthUser } from '../common/auth-user.js';
+import { CurrentUser, Public, type AuthUser } from '../common/auth-user.js';
+import { NotificationsService } from './notifications.service.js';
 import { PushService } from './push.service.js';
 
 @Controller('push')
 export class PushController {
-  constructor(private readonly push: PushService) {}
+  constructor(
+    private readonly push: PushService,
+    private readonly notifications: NotificationsService,
+  ) {}
 
   /** The key browsers subscribe with; null when the server has push turned off. */
   @Get('config')
@@ -52,5 +57,14 @@ export class PushController {
       5 * 60,
     );
     return { sent };
+  }
+
+  /** "Făcut" pressed on a reminder: the service worker sends the token it came with. */
+  @Public()
+  @Post('action/check-in')
+  @HttpCode(204)
+  @Throttle({ default: { ttl: 60_000, limit: 30 } })
+  async checkIn(@Body({ schema: pushActionSchema }) input: { token: string }) {
+    await this.notifications.checkInFromNotification(input.token);
   }
 }
