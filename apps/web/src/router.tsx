@@ -8,9 +8,9 @@ import { RegisterPage } from '@/pages/auth/register-page';
 import { FamilyPage } from '@/pages/family/family-page';
 import { HabitEditorPage } from '@/pages/habits/habit-editor-page';
 import { HabitsPage } from '@/pages/habits/habits-page';
-import { PlaceholderPage } from '@/pages/placeholder-page';
 import { PrintPage } from '@/pages/print/print-page';
 import { TodayPage } from '@/pages/today/today-page';
+import { WeekPage } from '@/pages/week/week-page';
 
 function Splash() {
   return (
@@ -52,7 +52,7 @@ export const router = createBrowserRouter([
     element: <RequireSession />,
     children: [
       { path: '/today', element: <TodayPage /> },
-      { path: '/week', element: <PlaceholderPage title="Săptămâna" /> },
+      { path: '/week', element: <WeekPage /> },
       { path: '/habits', element: <HabitsPage /> },
       { path: '/habits/new', element: <HabitEditorPage /> },
       { path: '/habits/:id/edit', element: <HabitEditorPage /> },
