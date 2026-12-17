@@ -1,5 +1,26 @@
 # Weekly Habits — Plan de proiect
 
+## Stare implementare
+
+Actualizat: 17 decembrie 2026.
+
+| Etapă                                                           | Stare      |
+| --------------------------------------------------------------- | ---------- |
+| 0. Fundație (monorepo, CI, DB, design tokens)                   | ✅ gata    |
+| 1. Autentificare și conturi (părinte, personal, copii cu PIN)   | ✅ gata    |
+| 2. Deprinderi (CRUD, frecvențe, data de început, șabloane)      | ✅ gata    |
+| 3. Urmărire (Azi, Săptămâna, bifare un click, „formată”, serii) | ✅ gata    |
+| 4. Print A4 (din browser; PDF pe server — de făcut)             | 🟡 parțial |
+| 5. Notificări (Web Push, PWA, reamintiri programate)            | ⏳ urmează |
+| 6. Finisare și lansare                                          | ⏳         |
+| Faza 2 — iOS, Faza 3 — Android                                  | ⏳         |
+
+Abateri de la planul inițial:
+
+- Rolurile din model sunt `User.kind` = `ADULT` / `CHILD` plus rolul în familie (`OWNER` / `PARENT` / `CHILD`); contul „Părinte” = adult cu familie, contul „Personal” = adult fără familie (se poate transforma oricând în cont de familie).
+- Iconițele deprinderilor sunt SVG (Lucide), nu emoji, ca să arate la fel pe orice dispozitiv.
+- Print-ul se face deocamdată din browser (A4 landscape, o pagină pe persoană); PDF-ul generat pe server rămâne pentru etapa 6.
+
 Aplicație pentru formarea deprinderilor (habits), pentru familii și pentru uz personal.
 Punctul de plecare este calendarul existent `Calendar Saptamanal.html` (A4 landscape, Alex & Max), care definește deja modelul de bază:
 
