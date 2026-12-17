@@ -4,10 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "prisma generate && nest build",
-    "dev": "prisma generate && nest start --watch",
+    "build": "nest build",
+    "dev": "nest start --watch",
     "start": "node dist/main",
-    "typecheck": "prisma generate && tsc --noEmit",
+    "typecheck": "tsc --noEmit",
     "lint": "oxlint src/ test/",
     "test": "vitest run",
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
