@@ -7,6 +7,7 @@ import {
   type PushSubscriptionInput,
 } from '@weekly-habits/shared';
 import { CurrentUser, Public, type AuthUser } from '../common/auth-user.js';
+import { messagesFor } from '../i18n/messages.js';
 import { NotificationsService } from './notifications.service.js';
 import { PushService } from './push.service.js';
 
@@ -46,11 +47,12 @@ export class PushController {
   @Post('test')
   @Throttle({ default: { ttl: 60_000, limit: 5 } })
   async test(@CurrentUser() user: AuthUser) {
+    const m = messagesFor(await this.push.localeOf(user.id));
     const sent = await this.push.sendToUser(
       user.id,
       {
-        title: 'Notificările funcționează',
-        body: 'Așa vor arăta reamintirile pentru deprinderi.',
+        title: m.testTitle,
+        body: m.testBody,
         url: '/today',
         tag: 'test',
       },

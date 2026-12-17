@@ -45,6 +45,8 @@ export interface PushPayload {
   tag: string;
   /** Present when the notification is about one habit: lets the "Făcut" button check it in. */
   actionToken?: string;
+  /** The button's label, in the recipient's language. */
+  actionLabel?: string;
 }
 
 export function minutesOfDay(time: string): number {

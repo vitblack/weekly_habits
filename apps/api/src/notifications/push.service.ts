@@ -34,6 +34,14 @@ export class PushService {
     await this.prisma.pushSubscription.deleteMany({ where: { userId, endpoint } });
   }
 
+  async localeOf(userId: string): Promise<string> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { locale: true },
+    });
+    return user?.locale ?? 'ro';
+  }
+
   async deviceCount(userId: string): Promise<number> {
     return this.prisma.pushSubscription.count({ where: { userId } });
   }

@@ -14,6 +14,7 @@ import type {
 import type { z } from 'zod';
 import { Prisma } from '../generated/prisma/client.js';
 import { generateFamilyCode } from '../family/family-code.js';
+import { messagesFor } from '../i18n/messages.js';
 import { MeService } from '../me/me.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { hashSecret, verifySecret } from './password.js';
@@ -59,7 +60,7 @@ export class AuthService {
         if (input.accountType === 'FAMILY') {
           await tx.family.create({
             data: {
-              name: `Familia ${input.name}`,
+              name: messagesFor(input.locale).familyName(input.name),
               code: generateFamilyCode(),
               members: { create: { userId: created.id, role: 'OWNER' } },
             },

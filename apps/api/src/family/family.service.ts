@@ -7,6 +7,7 @@ import { MeService } from '../me/me.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AccessService } from './access.service.js';
 import { generateFamilyCode } from './family-code.js';
+import { messagesFor } from '../i18n/messages.js';
 
 @Injectable()
 export class FamilyService {
@@ -22,7 +23,7 @@ export class FamilyService {
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: actorId } });
     await this.prisma.family.create({
       data: {
-        name: name ?? `Familia ${user.name}`,
+        name: name ?? messagesFor(user.locale).familyName(user.name),
         code: generateFamilyCode(),
         members: { create: { userId: actorId, role: 'OWNER' } },
       },

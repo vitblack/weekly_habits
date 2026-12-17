@@ -29,7 +29,12 @@ export async function resetDb(app: INestApplication): Promise<void> {
 let counter = 0;
 export async function registerAdult(
   app: INestApplication,
-  overrides: Partial<{ name: string; email: string; accountType: 'FAMILY' | 'PERSONAL' }> = {},
+  overrides: Partial<{
+    name: string;
+    email: string;
+    accountType: 'FAMILY' | 'PERSONAL';
+    locale: 'ro' | 'en';
+  }> = {},
 ) {
   counter++;
   const body = {

@@ -4,7 +4,7 @@ self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
 
 self.addEventListener('push', (event) => {
-  /** @type {{ title?: string, body?: string, url?: string, tag?: string, actionToken?: string }} */
+  /** @type {{ title?: string, body?: string, url?: string, tag?: string, actionToken?: string, actionLabel?: string }} */
   let data = {};
   try {
     data = event.data ? event.data.json() : {};
@@ -19,7 +19,7 @@ self.addEventListener('push', (event) => {
     tag: data.tag,
     renotify: Boolean(data.tag),
     data: { url: data.url ?? '/today', actionToken: data.actionToken },
-    actions: data.actionToken ? [{ action: 'done', title: 'Făcut' }] : [],
+    actions: data.actionToken ? [{ action: 'done', title: data.actionLabel ?? 'Făcut' }] : [],
   };
   event.waitUntil(self.registration.showNotification(data.title ?? 'Deprinderi', options));
 });

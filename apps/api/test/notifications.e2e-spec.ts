@@ -232,6 +232,7 @@ describe('Notifications (e2e)', () => {
       const [one] = await plan('07:30');
       expect(one!.payload.title).toBe('Mă spăl pe dinți');
       expect(one!.payload.actionToken).toEqual(expect.any(String));
+      expect(one!.payload.actionLabel).toBe('Făcut');
       expect(one!.key).toBe(both!.key);
     });
 
@@ -315,6 +316,41 @@ describe('Notifications (e2e)', () => {
       const read = await habit(parent.accessToken, { title: 'Citesc', assigneeIds: [max.id] });
       await checkIn(parent.accessToken, read.id, max.id);
       expect(await plan('20:00')).toEqual([]);
+    });
+  });
+
+  describe('in English', () => {
+    const today = () => todayInTimeZone(TZ);
+
+    it('names the family and writes reminders and summaries in the account language', async () => {
+      const parent = await registerAdult(app, { name: 'Jane', locale: 'en' });
+      expect(parent.me.family.name).toBe("Jane's family");
+      await http()
+        .put('/api/push/subscription')
+        .set(auth(parent.accessToken))
+        .send({ endpoint: 'https://push.example.com/jane', keys: { p256dh: 'BKey', auth: 'auth' } })
+        .expect(204);
+      for (const title of ['Read', 'Walk']) {
+        await http()
+          .post('/api/habits')
+          .set(auth(parent.accessToken))
+          .send({
+            title,
+            kind: 'DAILY',
+            startDate: addDays(today(), -1),
+            assigneeIds: [parent.me.user.id],
+            reminderTimes: ['08:00'],
+          })
+          .expect(201);
+      }
+      const service = app.get(NotificationsService);
+      const [reminder] = await service.plan(instantAt(today(), '08:00'));
+      expect(reminder!.payload).toMatchObject({
+        title: 'You have 2 habits to do',
+        body: 'Read and Walk',
+      });
+      const [summary] = await service.plan(instantAt(today(), '20:00'));
+      expect(summary!.payload).toMatchObject({ title: 'Still to do today', body: 'Read and Walk' });
     });
   });
 });

@@ -12,6 +12,7 @@ import {
 } from '@weekly-habits/shared';
 import type { Habit } from '../generated/prisma/client.js';
 import { toHabitRule } from '../habits/habit.mapper.js';
+import { messagesFor } from '../i18n/messages.js';
 import { dbDate, fromDbDate } from '../prisma/local-date.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ActionTokens } from './action-token.js';
@@ -29,16 +30,6 @@ type QuietWindow = { quietStart: string | null; quietEnd: string | null };
 
 const quietHours = (u: QuietWindow) =>
   u.quietStart && u.quietEnd ? { start: u.quietStart, end: u.quietEnd } : null;
-
-/** "a, b și c" / "a, b, c și încă 2". */
-function listTitles(titles: string[], max = 3): string {
-  if (titles.length <= max) {
-    return titles.length > 1
-      ? `${titles.slice(0, -1).join(', ')} și ${titles.at(-1)}`
-      : (titles[0] ?? '');
-  }
-  return `${titles.slice(0, max).join(', ')} și încă ${titles.length - max}`;
-}
 
 /** Decides which notifications are due at a given minute. Reads only; sends nothing. */
 @Injectable()
@@ -81,6 +72,7 @@ export class NotificationPlanner {
                     id: true,
                     timezone: true,
                     remindersEnabled: true,
+                    locale: true,
                     quietStart: true,
                     quietEnd: true,
                     _count: { select: { pushSubscriptions: true } },
@@ -95,7 +87,7 @@ export class NotificationPlanner {
 
     const due = new Map<
       string,
-      { userId: string; date: LocalDate; time: string; habits: Habit[] }
+      { userId: string; locale: string; date: LocalDate; time: string; habits: Habit[] }
     >();
     for (const reminder of reminders) {
       for (const { user } of reminder.habit.assignees) {
@@ -104,7 +96,12 @@ export class NotificationPlanner {
         if (!user.remindersEnabled || !user._count.pushSubscriptions) continue;
         if (isInQuietHours(local.time, quietHours(user))) continue;
         const key = `r-${user.id}-${local.date}-${local.time.replace(':', '')}`;
-        const entry = due.get(key) ?? { userId: user.id, ...local, habits: [] };
+        const entry = due.get(key) ?? {
+          userId: user.id,
+          locale: user.locale,
+          ...local,
+          habits: [],
+        };
         entry.habits.push(reminder.habit);
         due.set(key, entry);
       }
@@ -117,7 +114,8 @@ export class NotificationPlanner {
     );
 
     const planned: PlannedNotification[] = [];
-    for (const [key, { userId, date, time, habits }] of due) {
+    for (const [key, { userId, locale, date, time, habits }] of due) {
+      const m = messagesFor(locale);
       const pending = habits
         .filter((h) => isPendingOn(toHabitRule(h), logs.of(h.id, userId), date))
         .sort((a, b) => a.sortOrder - b.sortOrder || a.createdAt.getTime() - b.createdAt.getTime());
@@ -127,14 +125,15 @@ export class NotificationPlanner {
         pending.length === 1 && only
           ? {
               title: only.title,
-              body: 'E momentul pentru această deprindere. Bifeaz-o când e gata.',
+              body: m.reminderBody,
               url: '/today',
               tag: `reminder-${date}-${time}`,
               actionToken: await this.actions.sign({ userId, habitId: only.id, date }),
+              actionLabel: m.done,
             }
           : {
-              title: `Ai ${pending.length} deprinderi de făcut`,
-              body: listTitles(pending.map((h) => h.title)),
+              title: m.remindersTitle(pending.length),
+              body: m.list(pending.map((h) => h.title)),
               url: '/today',
               tag: `reminder-${date}-${time}`,
             };
@@ -208,6 +207,7 @@ export class NotificationPlanner {
     const planned: PlannedNotification[] = [];
     for (const user of recipients) {
       const date = now.get(user.timezone)!.date;
+      const m = messagesFor(user.locale);
       const lines: string[] = [];
       let remaining = 0;
       const people = profilesOf(user);
@@ -215,8 +215,8 @@ export class NotificationPlanner {
         const pending = pendingFor(person.id);
         if (pending === null) continue;
         remaining += pending.length;
-        const who = person.id === user.id ? (people.length > 1 ? 'Tu' : null) : person.name;
-        const what = pending.length ? listTitles(pending) : 'gata tot';
+        const who = person.id === user.id ? (people.length > 1 ? m.you : null) : person.name;
+        const what = pending.length ? m.list(pending) : m.allDone;
         lines.push(who ? `${who}: ${what}` : what);
       }
       if (!remaining) continue;
@@ -224,7 +224,7 @@ export class NotificationPlanner {
         key: `s-${user.id}-${date}`,
         userId: user.id,
         payload: {
-          title: 'Ce a mai rămas azi',
+          title: m.summaryTitle,
           body: lines.join('\n'),
           url: '/today',
           tag: `summary-${date}`,

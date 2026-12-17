@@ -103,6 +103,8 @@ export const printQuerySchema = z.object({
     .enum(['true', 'false'])
     .default('false')
     .transform((v) => v === 'true'),
+  /** Language of the sheet; the account's language when absent. */
+  locale: z.enum(['ro', 'en']).optional(),
 });
 export type PrintQuery = z.output<typeof printQuerySchema>;
 

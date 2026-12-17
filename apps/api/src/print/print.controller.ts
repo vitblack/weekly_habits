@@ -35,7 +35,7 @@ export class PrintController {
       to: addDays(monday, 6),
       profileIds: query.profileIds,
     });
-    const { profiles } = await this.me.getMe(user.id);
+    const { profiles, user: me } = await this.me.getMe(user.id);
     const ids = query.profileIds ?? profiles.map((p) => p.id);
     const chosen = profiles.filter((p) => ids.includes(p.id));
 
@@ -45,6 +45,7 @@ export class PrintController {
       logs: tracker.logs,
       monday,
       filled: query.filled,
+      locale: query.locale ?? me.locale,
     });
     const pdf = await this.pdf.render(html);
     const { year, week } = isoWeek(monday);
