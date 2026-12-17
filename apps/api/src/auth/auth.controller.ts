@@ -2,14 +2,16 @@ import { Body, Controller, HttpCode, Post, Req, Res, UnauthorizedException } fro
 import { ConfigService } from '@nestjs/config';
 import { Throttle } from '@nestjs/throttler';
 import {
+  changePasswordSchema,
   childLoginSchema,
   loginSchema,
   registerSchema,
   type AuthResponse,
+  type ChangePasswordInput,
 } from '@weekly-habits/shared';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
-import { Public } from '../common/auth-user.js';
+import { Authenticated, CurrentUser, Public, type AuthUser } from '../common/auth-user.js';
 import type { Env } from '../config/env.js';
 import { AuthService, type Session } from './auth.service.js';
 
@@ -83,6 +85,19 @@ export class AuthController {
       res.clearCookie(REFRESH_COOKIE, this.cookieOptions());
       throw error;
     }
+  }
+
+  @Post('password')
+  @HttpCode(200)
+  @Authenticated()
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  async changePassword(
+    @CurrentUser() user: AuthUser,
+    @Body({ schema: changePasswordSchema }) input: ChangePasswordInput,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    return this.respond(await this.auth.changePassword(user, input), req, res);
   }
 
   @Post('logout')

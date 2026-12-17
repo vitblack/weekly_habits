@@ -11,25 +11,20 @@ import { useToast } from '@/components/ui/toast';
 import { api } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { usePushDevice } from '@/notifications/use-push-device';
+import { CardTitle } from './card-title';
+import { PasswordCard } from './password-card';
+import { ProfileCard } from './profile-card';
 
 export function SettingsPage() {
+  const me = useMe();
   return (
     <section className="mx-auto flex max-w-lg flex-col gap-6">
       <h1 className="text-3xl font-extrabold">Setări</h1>
+      <ProfileCard />
       <DeviceCard />
       <PreferencesCard />
+      {me.user.kind === 'ADULT' && <PasswordCard />}
     </section>
-  );
-}
-
-function CardTitle({ icon, children }: { icon: ReactNode; children: ReactNode }) {
-  return (
-    <h2 className="flex items-center gap-3 text-xl font-extrabold">
-      <span className="flex size-10 items-center justify-center rounded-xl bg-brand-50 text-brand-500">
-        {icon}
-      </span>
-      {children}
-    </h2>
   );
 }
 

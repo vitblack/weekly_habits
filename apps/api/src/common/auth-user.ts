@@ -10,6 +10,8 @@ export interface AuthUser {
 export const IS_PUBLIC = 'isPublic';
 /** Marks a route that needs no access token. */
 export const Public = () => SetMetadata(IS_PUBLIC, true);
+/** Requires a token on one route of a controller marked @Public(). */
+export const Authenticated = () => SetMetadata(IS_PUBLIC, false);
 
 export const CurrentUser = createParamDecorator((_: unknown, ctx: ExecutionContext): AuthUser => {
   return ctx.switchToHttp().getRequest<{ user: AuthUser }>().user;

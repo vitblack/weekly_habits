@@ -96,4 +96,41 @@ describe('Auth (e2e)', () => {
     await http().post('/api/auth/logout').set('Cookie', cookies).expect(204);
     await http().post('/api/auth/refresh').set('Cookie', cookies).expect(401);
   });
+
+  it('changes the password and signs out other devices', async () => {
+    const user = await registerAdult(app);
+    const otherDevice = await http()
+      .post('/api/auth/login')
+      .send({ email: user.email, password: user.password })
+      .expect(200);
+
+    await http().post('/api/auth/password').send({}).expect(401);
+    const wrong = await http()
+      .post('/api/auth/password')
+      .set('Authorization', `Bearer ${user.accessToken}`)
+      .send({ currentPassword: 'gresit', newPassword: 'parola-noua-1' })
+      .expect(400);
+    expect(wrong.body.message).toBe('WRONG_PASSWORD');
+
+    const changed = await http()
+      .post('/api/auth/password')
+      .set('Authorization', `Bearer ${user.accessToken}`)
+      .send({ currentPassword: user.password, newPassword: 'parola-noua-1' })
+      .expect(200);
+    expect(changed.body.accessToken).toEqual(expect.any(String));
+    expect(changed.headers['set-cookie']?.[0]).toContain('wh_refresh=');
+
+    await http()
+      .post('/api/auth/refresh')
+      .set('Cookie', otherDevice.headers['set-cookie'])
+      .expect(401);
+    await http()
+      .post('/api/auth/login')
+      .send({ email: user.email, password: user.password })
+      .expect(401);
+    await http()
+      .post('/api/auth/login')
+      .send({ email: user.email, password: 'parola-noua-1' })
+      .expect(200);
+  });
 });

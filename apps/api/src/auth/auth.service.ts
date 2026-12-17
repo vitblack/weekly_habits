@@ -1,10 +1,16 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
-import type { childLoginSchema, loginSchema, registerSchema } from '@weekly-habits/shared';
+import type {
+  ChangePasswordInput,
+  childLoginSchema,
+  loginSchema,
+  registerSchema,
+} from '@weekly-habits/shared';
 import type { z } from 'zod';
 import { Prisma } from '../generated/prisma/client.js';
 import { generateFamilyCode } from '../family/family-code.js';
@@ -152,6 +158,21 @@ export class AuthService {
       refreshExpiresAt: rotated.expiresAt,
       me: await this.meService.getMe(rotated.user.id),
     };
+  }
+
+  /** Signs out every other device: all refresh tokens are revoked and a new session starts. */
+  async changePassword(actor: AuthUser, input: ChangePasswordInput): Promise<Session> {
+    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: actor.id } });
+    if (!user.passwordHash) throw new BadRequestException('NO_PASSWORD');
+    // 400, not 401: a wrong current password must not look like an expired session.
+    if (!(await verifySecret(input.currentPassword, user.passwordHash)))
+      throw new BadRequestException('WRONG_PASSWORD');
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: { passwordHash: await hashSecret(input.newPassword) },
+    });
+    await this.tokens.revokeAllFor(user.id);
+    return this.startSession(user);
   }
 
   logout(refreshToken: string): Promise<void> {

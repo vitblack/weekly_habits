@@ -61,6 +61,17 @@ export type CreateChildInput = z.input<typeof createChildSchema>;
 export const updateChildSchema = createChildSchema.partial();
 export type UpdateChildInput = z.input<typeof updateChildSchema>;
 
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, 'Parola actuală este obligatorie'),
+    newPassword: passwordSchema,
+  })
+  .refine((v) => v.currentPassword !== v.newPassword, {
+    path: ['newPassword'],
+    message: 'Parola nouă trebuie să fie diferită',
+  });
+export type ChangePasswordInput = z.input<typeof changePasswordSchema>;
+
 export const updateProfileSchema = z.object({
   name: nameSchema.optional(),
   timezone: timeZoneSchema.optional(),
