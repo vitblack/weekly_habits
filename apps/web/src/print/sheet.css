@@ -1,0 +1,464 @@
+/*
+ * The printed weekly calendar (A4 landscape), ported from
+ * design/prototype/Calendar Saptamanal.html. Everything is scoped to .sheet-root
+ * so Tailwind's styles and these never meet.
+ */
+.sheet-root {
+  --ink: #1d1d1f;
+  --ink-soft: #4a4a4f;
+  --line: #c9c9cf;
+  --line-strong: #2a2a2e;
+  --paper: #ffffff;
+  color: var(--ink);
+  font-family: 'Nunito', system-ui, sans-serif;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.sheet-root *,
+.sheet-root *::before,
+.sheet-root *::after {
+  box-sizing: border-box;
+}
+
+/* ---------- A4 landscape page ---------- */
+.sheet-root .page {
+  --accent-tint: color-mix(in srgb, var(--accent) 10%, white);
+  --accent-mid: color-mix(in srgb, var(--accent) 33%, white);
+  width: 297mm;
+  height: 210mm;
+  background: var(--paper);
+  padding: 10mm 11mm 9mm;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.16);
+  overflow: hidden;
+}
+
+/* ---------- Header ---------- */
+.sheet-root .head {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  border: 2.5px solid var(--line-strong);
+  border-radius: 12px;
+  overflow: hidden;
+  flex: 0 0 auto;
+}
+.sheet-root .head-name {
+  background: var(--accent);
+  color: #fff;
+  padding: 9px 22px 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 230px;
+}
+.sheet-root .head-eyebrow {
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  font-weight: 700;
+  opacity: 0.85;
+}
+.sheet-root .head-name h1 {
+  font-family: var(--font-display);
+  font-size: 34px;
+  line-height: 0.95;
+  margin: 2px 0 0;
+  font-weight: 800;
+}
+.sheet-root .head-name .age {
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0.9;
+  margin-top: 1px;
+}
+.sheet-root .head-meta {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 22px;
+  gap: 24px;
+}
+.sheet-root .head-title {
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.sheet-root .head-fields {
+  display: flex;
+  gap: 26px;
+}
+.sheet-root .field {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+.sheet-root .field .blank {
+  display: inline-block;
+  width: 90px;
+  border-bottom: 2px dotted var(--line-strong);
+  height: 18px;
+}
+.sheet-root .field.week .blank {
+  width: 60px;
+}
+.sheet-root .field .filled {
+  display: inline-block;
+  min-width: 64px;
+  border-bottom: 2px dotted var(--line-strong);
+  padding: 0 8px 1px;
+  text-align: center;
+  font-weight: 800;
+  color: var(--accent);
+}
+
+/* ---------- Body: days grid + goals ---------- */
+.sheet-root .body {
+  flex: 1 1 auto;
+  display: flex;
+  gap: 7px;
+  margin-top: 8px;
+  min-height: 0;
+}
+
+.sheet-root .days {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+  min-height: 0;
+}
+
+.sheet-root .day {
+  border: 1.5px solid var(--line);
+  border-radius: 9px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: 0;
+}
+.sheet-root .day.weekend {
+  background: #fbfbfc;
+}
+
+.sheet-root .day-head {
+  background: var(--accent-tint);
+  border-bottom: 1.5px solid var(--accent-mid);
+  text-align: center;
+  padding: 5px 2px 4px;
+  flex: 0 0 auto;
+}
+.sheet-root .day-head .dn {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 13.5px;
+  color: var(--accent);
+  line-height: 1;
+}
+.sheet-root .day-head .dd {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 12px;
+  color: var(--ink-soft);
+  line-height: 1;
+}
+
+.sheet-root .tasks {
+  list-style: none;
+  margin: 0;
+  padding: 6px 6px 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 0 0 auto;
+}
+
+/* free writing lines that fill the rest of a day column */
+.sheet-root .day-free {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  padding: 2px 7px 7px;
+  gap: 0;
+  min-height: 0;
+}
+.sheet-root .day-free .wl {
+  flex: 1 1 0;
+  min-height: 14px;
+  border-bottom: 1px dotted #d8d8dc;
+}
+.sheet-root .day-free .wl:last-child {
+  border-bottom: none;
+}
+
+.sheet-root .task {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 7.5px 0;
+  font-size: 12px;
+  line-height: 1.18;
+  font-weight: 600;
+  color: var(--ink);
+  border-bottom: 1px dotted #e6e6ea;
+}
+.sheet-root .task:last-child {
+  border-bottom: none;
+}
+
+.sheet-root .cbx {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  border: 1.8px solid var(--line-strong);
+  border-radius: 3px;
+  margin-top: 0.5px;
+  background: #fff;
+}
+
+.sheet-root .task.regular {
+  background: var(--accent-tint);
+  margin: 3px -2px;
+  padding: 6.5px 5px;
+  border-radius: 6px;
+  border: 1.2px solid var(--accent-mid);
+  font-weight: 800;
+  color: var(--accent);
+}
+.sheet-root .task.regular .cbx {
+  border-color: var(--accent);
+}
+.sheet-root .task.regular .star {
+  font-size: 8px;
+  margin-left: auto;
+  opacity: 0.7;
+}
+
+/* ---------- Goals column ---------- */
+.sheet-root .goals {
+  flex: 0 0 58mm;
+  border: 2px solid var(--line-strong);
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #fff;
+}
+.sheet-root .goals-head {
+  background: var(--accent);
+  color: #fff;
+  padding: 7px 12px;
+  flex: 0 0 auto;
+}
+.sheet-root .goals-head .ge {
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-weight: 700;
+  opacity: 0.85;
+}
+.sheet-root .goals-head .gt {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+  margin-top: 1px;
+}
+.sheet-root .goals-list {
+  list-style: none;
+  margin: 0;
+  padding: 8px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  flex: 1;
+}
+.sheet-root .goal {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 9px 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.18;
+  border-bottom: 1.5px dotted #dcdce0;
+}
+.sheet-root .goal:last-child {
+  border-bottom: none;
+}
+.sheet-root .goal .cbx {
+  width: 17px;
+  height: 17px;
+  border-width: 2px;
+  margin-top: 0.5px;
+}
+
+/* ---------- Dailies tracker table ---------- */
+.sheet-root .dailies {
+  flex: 0 0 auto;
+  margin-top: 7px;
+  border: 2px solid var(--line-strong);
+  border-radius: 10px;
+  overflow: hidden;
+  display: flex;
+}
+.sheet-root .dailies-title {
+  background: var(--accent);
+  color: #fff;
+  flex: 0 0 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: 0.04em;
+}
+.sheet-root table.dtbl {
+  flex: 1;
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.sheet-root table.dtbl col.c-name {
+  width: auto;
+}
+.sheet-root table.dtbl col.c-day {
+  width: 34px;
+}
+.sheet-root table.dtbl th,
+.sheet-root table.dtbl td {
+  border: 1px solid var(--line);
+  padding: 0;
+}
+.sheet-root table.dtbl thead th {
+  background: var(--accent-tint);
+  border-bottom: 1.5px solid var(--accent-mid);
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--accent);
+  font-size: 14px;
+  text-transform: uppercase;
+  height: 24px;
+}
+.sheet-root table.dtbl thead th.h-name {
+  text-align: left;
+  padding-left: 13px;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+.sheet-root table.dtbl thead th.weekend,
+.sheet-root table.dtbl td.weekend {
+  background: #f6f6f8;
+}
+.sheet-root table.dtbl tbody td.t-name {
+  text-align: left;
+  padding: 0 13px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink);
+  height: 26px;
+}
+.sheet-root table.dtbl tbody td.t-box {
+  text-align: center;
+}
+.sheet-root table.dtbl tbody td.t-box .cbx {
+  display: inline-block;
+  margin: 0;
+}
+
+.sheet-root .foot {
+  flex: 0 0 auto;
+  text-align: center;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #a0a0a6;
+  margin-top: 5px;
+}
+
+/* ---------- Additions for the app ---------- */
+
+/* A ticked box, for the "with check-ins" variant. */
+.sheet-root .cbx.done {
+  background: var(--accent);
+  border-color: var(--accent);
+  position: relative;
+}
+.sheet-root .cbx.done::after {
+  content: '';
+  position: absolute;
+  left: 4.5px;
+  top: 1px;
+  width: 4px;
+  height: 8px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.sheet-root .cbx.skip {
+  background: repeating-linear-gradient(-45deg, #fff 0 2px, #d8d8dc 2px 3px);
+}
+
+/* A day the habit is not due (before its start, after its end). */
+.sheet-root table.dtbl tbody td.t-box.off .cbx {
+  visibility: hidden;
+}
+.sheet-root table.dtbl tbody td.t-box.off {
+  background: repeating-linear-gradient(-45deg, transparent 0 4px, #f0f0f3 4px 5px);
+}
+
+/* Many dailies: shrink the rows so the page still fits. */
+.sheet-root table.dtbl tbody td.t-name {
+  height: var(--dl-row, 26px);
+}
+.sheet-root .t-name .opt {
+  font-weight: 600;
+  color: var(--ink-soft);
+  font-style: italic;
+}
+
+/* ---------- Print ---------- */
+@page {
+  size: A4 landscape;
+  margin: 0;
+}
+
+@media print {
+  html,
+  body {
+    background: #fff !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .sheet-root .sheets {
+    padding: 0 !important;
+    gap: 0 !important;
+  }
+  .sheet-root .page {
+    box-shadow: none;
+    break-after: page;
+  }
+  .sheet-root .page:last-child {
+    break-after: auto;
+  }
+}
+
+@media screen {
+  .sheet-root .sheets .page {
+    zoom: var(--preview-zoom, 1);
+  }
+}

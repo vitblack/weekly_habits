@@ -9,6 +9,7 @@ import { FamilyPage } from '@/pages/family/family-page';
 import { HabitEditorPage } from '@/pages/habits/habit-editor-page';
 import { HabitsPage } from '@/pages/habits/habits-page';
 import { PlaceholderPage } from '@/pages/placeholder-page';
+import { PrintPage } from '@/pages/print/print-page';
 import { TodayPage } from '@/pages/today/today-page';
 
 function Splash() {
@@ -31,11 +32,11 @@ function GuestOnly() {
   return <Outlet />;
 }
 
-function RequireSession() {
+function RequireSession({ bare = false }: { bare?: boolean }) {
   const { state } = useSession();
   if (state.status === 'loading') return <Splash />;
   if (state.status === 'anonymous') return <Navigate to="/login" replace />;
-  return <AppLayout />;
+  return bare ? <Outlet /> : <AppLayout />;
 }
 
 export const router = createBrowserRouter([
@@ -57,6 +58,11 @@ export const router = createBrowserRouter([
       { path: '/habits/:id/edit', element: <HabitEditorPage /> },
       { path: '/family', element: <FamilyPage /> },
     ],
+  },
+  {
+    // Full-screen, without the app's navigation: it is what gets printed.
+    element: <RequireSession bare />,
+    children: [{ path: '/print', element: <PrintPage /> }],
   },
   { path: '*', element: <Navigate to="/today" replace /> },
 ]);
