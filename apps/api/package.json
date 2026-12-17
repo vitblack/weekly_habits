@@ -14,7 +14,8 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:generate": "prisma generate",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "vapid": "web-push generate-vapid-keys"
   },
   "dependencies": {
     "@nestjs/common": "^12.7.2",
@@ -30,6 +31,7 @@
     "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
+    "web-push": "^4.0.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -40,6 +42,7 @@
     "@types/express": "^5.0.6",
     "@types/node": "^22.20.8",
     "@types/supertest": "^7.2.1",
+    "@types/web-push": "^3.6.4",
     "dotenv": "^18.0.10",
     "oxlint": "^1.98.0",
     "prisma": "~7.10.1",

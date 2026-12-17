@@ -1,0 +1,56 @@
+import { Body, Controller, Delete, Get, Headers, HttpCode, Post, Put } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
+import {
+  pushSubscriptionSchema,
+  pushUnsubscribeSchema,
+  type PushSubscriptionInput,
+} from '@weekly-habits/shared';
+import { CurrentUser, type AuthUser } from '../common/auth-user.js';
+import { PushService } from './push.service.js';
+
+@Controller('push')
+export class PushController {
+  constructor(private readonly push: PushService) {}
+
+  /** The key browsers subscribe with; null when the server has push turned off. */
+  @Get('config')
+  async config(@CurrentUser() user: AuthUser) {
+    return { publicKey: this.push.publicKey, devices: await this.push.deviceCount(user.id) };
+  }
+
+  @Put('subscription')
+  @HttpCode(204)
+  async subscribe(
+    @CurrentUser() user: AuthUser,
+    @Body({ schema: pushSubscriptionSchema }) input: PushSubscriptionInput,
+    @Headers('user-agent') userAgent?: string,
+  ) {
+    await this.push.subscribe(user.id, input, userAgent);
+  }
+
+  @Delete('subscription')
+  @HttpCode(204)
+  async unsubscribe(
+    @CurrentUser() user: AuthUser,
+    @Body({ schema: pushUnsubscribeSchema }) input: { endpoint: string },
+  ) {
+    await this.push.unsubscribe(user.id, input.endpoint);
+  }
+
+  /** Sends a test notification to all of the caller's devices. */
+  @Post('test')
+  @Throttle({ default: { ttl: 60_000, limit: 5 } })
+  async test(@CurrentUser() user: AuthUser) {
+    const sent = await this.push.sendToUser(
+      user.id,
+      {
+        title: 'Notificările funcționează',
+        body: 'Așa vor arăta reamintirile pentru deprinderi.',
+        url: '/today',
+        tag: 'test',
+      },
+      5 * 60,
+    );
+    return { sent };
+  }
+}

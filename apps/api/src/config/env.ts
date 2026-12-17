@@ -13,6 +13,14 @@ const envSchema = z.object({
     .positive()
     .default(15 * 60),
   REFRESH_TTL_DAYS: z.coerce.number().int().positive().default(30),
+  /** Web Push keys (`pnpm --filter @weekly-habits/api vapid`); push is off without them. */
+  VAPID_PUBLIC_KEY: z.string().min(1).optional(),
+  VAPID_PRIVATE_KEY: z.string().min(1).optional(),
+  /** Contact for push services: a mailto: or https: URL. */
+  VAPID_SUBJECT: z
+    .string()
+    .regex(/^(mailto:|https:)/)
+    .default('mailto:admin@example.com'),
 });
 
 export type Env = z.infer<typeof envSchema>;

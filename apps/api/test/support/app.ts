@@ -3,10 +3,15 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AppModule } from '../../src/app.module.js';
 import { setupApp } from '../../src/app.setup.js';
+import { PushSender } from '../../src/notifications/push-sender.js';
 import { PrismaService } from '../../src/prisma/prisma.service.js';
+import { FakePushSender } from './fake-push-sender.js';
 
 export async function createTestApp(): Promise<INestApplication> {
-  const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+  const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+    .overrideProvider(PushSender)
+    .useValue(new FakePushSender())
+    .compile();
   const app = moduleRef.createNestApplication();
   setupApp(app);
   await app.init();
@@ -17,7 +22,7 @@ export async function createTestApp(): Promise<INestApplication> {
 export async function resetDb(app: INestApplication): Promise<void> {
   const prisma = app.get(PrismaService);
   await prisma.$executeRawUnsafe(
-    'TRUNCATE "HabitLog", "HabitReminder", "HabitAssignee", "Habit", "RefreshToken", "FamilyMember", "Family", "User" CASCADE',
+    'TRUNCATE "PushSubscription", "HabitLog", "HabitReminder", "HabitAssignee", "Habit", "RefreshToken", "FamilyMember", "Family", "User" CASCADE',
   );
 }
 
@@ -41,4 +46,8 @@ export async function registerAdult(
     me: res.body.me,
     cookies: res.headers['set-cookie'],
   };
+}
+
+export function fakePush(app: INestApplication): FakePushSender {
+  return app.get(PushSender) as FakePushSender;
 }

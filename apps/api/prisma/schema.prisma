@@ -39,6 +39,11 @@ enum LogStatus {
   SKIPPED
 }
 
+enum PushPlatform {
+  WEB
+  EXPO
+}
+
 model User {
   id           String   @id @default(uuid(7)) @db.Uuid
   kind         UserKind
@@ -64,12 +69,13 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  membership    FamilyMember?
-  refreshTokens RefreshToken[]
-  habitsCreated Habit[]         @relation("HabitCreator")
-  assignments   HabitAssignee[]
-  logs          HabitLog[]      @relation("LogUser")
-  logsAuthored  HabitLog[]      @relation("LogAuthor")
+  membership        FamilyMember?
+  refreshTokens     RefreshToken[]
+  habitsCreated     Habit[]            @relation("HabitCreator")
+  assignments       HabitAssignee[]
+  logs              HabitLog[]         @relation("LogUser")
+  logsAuthored      HabitLog[]         @relation("LogAuthor")
+  pushSubscriptions PushSubscription[]
 }
 
 model Family {
@@ -174,4 +180,22 @@ model HabitLog {
 
   @@id([habitId, userId, date])
   @@index([userId, date])
+}
+
+/// A device that receives push notifications for a user.
+model PushSubscription {
+  id        String       @id @default(uuid(7)) @db.Uuid
+  userId    String       @db.Uuid
+  platform  PushPlatform @default(WEB)
+  /// Web Push endpoint URL, or the Expo push token on mobile.
+  endpoint  String       @unique
+  /// Web Push encryption keys.
+  p256dh    String?
+  auth      String?
+  userAgent String?
+  createdAt DateTime     @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
