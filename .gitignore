@@ -1,0 +1,24 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# build output
+dist/
+build/
+.turbo/
+coverage/
+*.tsbuildinfo
+
+# env
+.env
+.env.*
+!.env.example
+
+# generated
+apps/api/src/generated/
+
+# OS / editor
+.DS_Store
+.thumbnail
+.idea/
+*.log

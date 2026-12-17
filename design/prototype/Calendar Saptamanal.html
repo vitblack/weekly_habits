@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calendar Săptămânal — Alex & Max</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;1,600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1d1d1f;
+    --ink-soft: #4a4a4f;
+    --line: #c9c9cf;
+    --line-strong: #2a2a2e;
+    --paper: #ffffff;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #e7e7ea;
+    font-family: 'Nunito', system-ui, sans-serif;
+    color: var(--ink);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* ---------- Screen preview ---------- */
+  .screen-wrap {
+    padding: 32px 16px 60px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 32px;
+  }
+
+  /* ---------- A4 landscape page ---------- */
+  .page {
+    --accent: #2b5fb0;
+    --accent-tint: #eaf1fb;
+    --accent-mid: #b9d0ee;
+    width: 297mm;
+    height: 210mm;
+    background: var(--paper);
+    padding: 10mm 11mm 9mm;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.16);
+    overflow: hidden;
+  }
+
+  .page.max {
+    --accent: #c8631c;
+    --accent-tint: #fbf0e6;
+    --accent-mid: #f0c9a6;
+  }
+
+  /* ---------- Header ---------- */
+  .head {
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    border: 2.5px solid var(--line-strong);
+    border-radius: 12px;
+    overflow: hidden;
+    flex: 0 0 auto;
+  }
+  .head-name {
+    background: var(--accent);
+    color: #fff;
+    padding: 9px 22px 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 230px;
+  }
+  .head-eyebrow {
+    font-size: 10.5px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    font-weight: 700;
+    opacity: 0.85;
+  }
+  .head-name h1 {
+    font-family: 'Baloo 2', cursive;
+    font-size: 34px;
+    line-height: 0.95;
+    margin: 2px 0 0;
+    font-weight: 800;
+  }
+  .head-name .age {
+    font-size: 12px;
+    font-weight: 700;
+    opacity: 0.9;
+    margin-top: 1px;
+  }
+  .head-meta {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 22px;
+    gap: 24px;
+  }
+  .head-title {
+    font-family: 'Baloo 2', cursive;
+    font-size: 19px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .head-fields {
+    display: flex;
+    gap: 26px;
+  }
+  .field {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--ink-soft);
+  }
+  .field .blank {
+    display: inline-block;
+    width: 90px;
+    border-bottom: 2px dotted var(--line-strong);
+    height: 18px;
+  }
+  .field.week .blank { width: 60px; }
+  .field .filled {
+    display: inline-block;
+    min-width: 64px;
+    border-bottom: 2px dotted var(--line-strong);
+    padding: 0 8px 1px;
+    text-align: center;
+    font-weight: 800;
+    color: var(--accent);
+  }
+
+  /* ---------- Body: days grid + goals ---------- */
+  .body {
+    flex: 1 1 auto;
+    display: flex;
+    gap: 7px;
+    margin-top: 8px;
+    min-height: 0;
+  }
+
+  .days {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 5px;
+    min-height: 0;
+  }
+
+  .day {
+    border: 1.5px solid var(--line);
+    border-radius: 9px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    min-height: 0;
+  }
+  .day.weekend { background: #fbfbfc; }
+
+  .day-head {
+    background: var(--accent-tint);
+    border-bottom: 1.5px solid var(--accent-mid);
+    text-align: center;
+    padding: 5px 2px 4px;
+    flex: 0 0 auto;
+  }
+  .day-head .dn {
+    font-family: 'Baloo 2', cursive;
+    font-weight: 700;
+    font-size: 13.5px;
+    color: var(--accent);
+    line-height: 1;
+  }
+  .day-head .dd {
+    display: block;
+    margin-top: 2px;
+    font-family: 'Baloo 2', cursive;
+    font-weight: 700;
+    font-size: 12px;
+    color: var(--ink-soft);
+    line-height: 1;
+  }
+
+  .tasks {
+    list-style: none;
+    margin: 0;
+    padding: 6px 6px 5px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    flex: 0 0 auto;
+  }
+
+  /* free writing lines that fill the rest of a day column */
+  .day-free {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    padding: 2px 7px 7px;
+    gap: 0;
+    min-height: 0;
+  }
+  .day-free .wl {
+    flex: 1 1 0;
+    min-height: 14px;
+    border-bottom: 1px dotted #d8d8dc;
+  }
+  .day-free .wl:last-child { border-bottom: none; }
+
+  .task {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    padding: 7.5px 0;
+    font-size: 12px;
+    line-height: 1.18;
+    font-weight: 600;
+    color: var(--ink);
+    border-bottom: 1px dotted #e6e6ea;
+  }
+  .task:last-child { border-bottom: none; }
+
+  .cbx {
+    flex: 0 0 auto;
+    width: 16px;
+    height: 16px;
+    border: 1.8px solid var(--line-strong);
+    border-radius: 3px;
+    margin-top: 0.5px;
+    background: #fff;
+  }
+
+  .task.regular {
+    background: var(--accent-tint);
+    margin: 3px -2px;
+    padding: 6.5px 5px;
+    border-radius: 6px;
+    border: 1.2px solid var(--accent-mid);
+    font-weight: 800;
+    color: var(--accent);
+  }
+  .task.regular .cbx { border-color: var(--accent); }
+  .task.regular .star {
+    font-size: 8px;
+    margin-left: auto;
+    opacity: 0.7;
+  }
+
+  /* ---------- Goals column ---------- */
+  .goals {
+    flex: 0 0 58mm;
+    border: 2px solid var(--line-strong);
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: #fff;
+  }
+  .goals-head {
+    background: var(--accent);
+    color: #fff;
+    padding: 7px 12px;
+    flex: 0 0 auto;
+  }
+  .goals-head .ge {
+    font-size: 9.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    font-weight: 700;
+    opacity: 0.85;
+  }
+  .goals-head .gt {
+    font-family: 'Baloo 2', cursive;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1;
+    margin-top: 1px;
+  }
+  .goals-list {
+    list-style: none;
+    margin: 0;
+    padding: 8px 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    flex: 1;
+  }
+  .goal {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    padding: 9px 0;
+    font-size: 12.5px;
+    font-weight: 700;
+    line-height: 1.18;
+    border-bottom: 1.5px dotted #dcdce0;
+  }
+  .goal:last-child { border-bottom: none; }
+  .goal .cbx {
+    width: 17px;
+    height: 17px;
+    border-width: 2px;
+    margin-top: 0.5px;
+  }
+
+  /* ---------- Dailies tracker table ---------- */
+  .dailies {
+    flex: 0 0 auto;
+    margin-top: 7px;
+    border: 2px solid var(--line-strong);
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+  }
+  .dailies-title {
+    background: var(--accent);
+    color: #fff;
+    flex: 0 0 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    font-family: 'Baloo 2', cursive;
+    font-weight: 700;
+    font-size: 16px;
+    letter-spacing: 0.04em;
+  }
+  table.dtbl {
+    flex: 1;
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+  table.dtbl col.c-name { width: auto; }
+  table.dtbl col.c-day { width: 34px; }
+  table.dtbl th, table.dtbl td {
+    border: 1px solid var(--line);
+    padding: 0;
+  }
+  table.dtbl thead th {
+    background: var(--accent-tint);
+    border-bottom: 1.5px solid var(--accent-mid);
+    font-family: 'Baloo 2', cursive;
+    font-weight: 700;
+    color: var(--accent);
+    font-size: 14px;
+    text-transform: uppercase;
+    height: 24px;
+  }
+  table.dtbl thead th.h-name {
+    text-align: left;
+    padding-left: 13px;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+  }
+  table.dtbl thead th.weekend,
+  table.dtbl td.weekend { background: #f6f6f8; }
+  table.dtbl tbody td.t-name {
+    text-align: left;
+    padding: 0 13px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ink);
+    height: 26px;
+  }
+  table.dtbl tbody td.t-box { text-align: center; }
+  table.dtbl tbody td.t-box .cbx {
+    display: inline-block;
+    margin: 0;
+  }
+
+  .foot {
+    flex: 0 0 auto;
+    text-align: center;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #a0a0a6;
+    margin-top: 5px;
+  }
+
+  /* ---------- Print ---------- */
+  @page { size: A4 landscape; margin: 0; }
+
+  @media print {
+    html, body { background: #fff; }
+    .screen-wrap { padding: 0; gap: 0; }
+    .page {
+      box-shadow: none;
+      page-break-after: always;
+      break-after: page;
+    }
+    .page:last-child { page-break-after: auto; break-after: auto; }
+  }
+</style>
+</head>
+<body>
+<div class="screen-wrap" id="root"></div>
+
+<script>
+  const MONTHS = ['Ianuarie','Februarie','Martie','Aprilie','Mai','Iunie',
+    'Iulie','August','Septembrie','Octombrie','Noiembrie','Decembrie'];
+  const MONTHS_SHORT = ['ian.','feb.','mar.','apr.','mai','iun.',
+    'iul.','aug.','sep.','oct.','nov.','dec.'];
+
+  function isoWeek(date) {
+    const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+    const dayNum = (d.getUTCDay() + 6) % 7;
+    d.setUTCDate(d.getUTCDate() - dayNum + 3);
+    const firstThursday = new Date(Date.UTC(d.getUTCFullYear(), 0, 4));
+    return 1 + Math.round((d - firstThursday) / (7 * 864e5));
+  }
+
+  function computeWeek() {
+    const now = new Date();
+    now.setDate(now.getDate() + 1);
+
+    const monday = new Date(now);
+    monday.setHours(0, 0, 0, 0);
+    monday.setDate(monday.getDate() - ((now.getDay() + 6) % 7));
+    const dates = [];
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(monday);
+      d.setDate(monday.getDate() + i);
+      dates.push(d);
+    }
+    const sunday = dates[6];
+    // month label: spans two months if the week crosses one
+    let monthLabel = MONTHS[monday.getMonth()] + ' ' + monday.getFullYear();
+    if (monday.getMonth() !== sunday.getMonth()) {
+      monthLabel = MONTHS[monday.getMonth()] + '/' + MONTHS[sunday.getMonth()] +
+        ' ' + sunday.getFullYear();
+    }
+    return {
+      monthLabel,
+      weekLabel: 'nr. ' + isoWeek(monday),
+      dates,
+    };
+  }
+
+  const WEEK = computeWeek();
+
+  const DAYS = [
+    { key: 'lun', name: 'Luni', letter: 'L' },
+    { key: 'mar', name: 'Marți', letter: 'M' },
+    { key: 'mie', name: 'Miercuri', letter: 'M' },
+    { key: 'joi', name: 'Joi', letter: 'J' },
+    { key: 'vin', name: 'Vineri', letter: 'V' },
+    { key: 'sam', name: 'Sâmbătă', letter: 'S', weekend: true },
+    { key: 'dum', name: 'Duminică', letter: 'D', weekend: true },
+  ];
+
+  const DAILY_COMMON = [
+    'Îmi fac patul',
+    'Pun vasele la locul lor',
+    'Citesc 30+ minute',
+    'Petrec timp activ în aer liber',
+    'Scot gunoiul (dacă este nevoie)',
+    'Aduc apă pentru casă (dacă este nevoie)',
+    'Schimb apa pisicii',
+    'Fac curat la litiera pisicii',
+  ];
+  const DAILY_BY = {
+    "Alex": [
+      'Aplic apă salină dimineața și seara'
+    ],
+    "Max": []
+  }
+
+  // regular tasks -> days they appear on
+  const REGULAR = [
+    { label: 'Exerciții fizice', days: ['lun', 'mie', 'vin'] },
+    { label: 'Zi fără gadgeturi', days: ['mie'] },
+    { label: 'Descopăr un joc nou', days: ['vin'] },
+  ];
+
+  const GOALS = [
+    'Termin cartea „Tată bogat, tată sărac”',
+    '3 antrenamente pe săptămână',
+    '3×10 flotări',
+    '3×10 genuflexiuni',
+    '3×5 ridicări la bară',
+    'Petrec timp activ afară',
+  ];
+
+  function taskRow(label, isRegular) {
+    return `<li class="task${isRegular ? ' regular' : ''}">
+      <span class="cbx"></span>
+      <span class="tl">${label}</span>
+      ${isRegular ? '<span class="star">★</span>' : ''}
+    </li>`;
+  }
+
+  function dayCol(day, idx) {
+    const regs = REGULAR.filter(r => r.days.includes(day.key));
+    const date = WEEK.dates[idx];
+    const dateLabel = date.getDate() + ' ' + MONTHS_SHORT[date.getMonth()];
+    return `<div class="day${day.weekend ? ' weekend' : ''}">
+      <div class="day-head">
+        <div class="dn">${day.name}</div>
+        <div class="dd">${dateLabel}</div>
+      </div>
+      ${regs.length ? `<ul class="tasks">${regs.map(r => taskRow(r.label, true)).join('')}</ul>` : ''}
+      <div class="day-free">
+        <div class="wl"></div>
+        <div class="wl"></div>
+        <div class="wl"></div>
+        <div class="wl"></div>
+        <div class="wl"></div>
+        <div class="wl"></div>
+      </div>
+    </div>`;
+  }
+
+  function dailiesTable(child) {
+    const headDays = DAYS.map(d =>
+      `<th class="h-day${d.weekend ? ' weekend' : ''}">${d.letter}</th>`).join('');
+
+    const daily_all = DAILY_COMMON.concat(DAILY_BY[child.name]);
+    const rows = daily_all.map(t => `<tr>
+      <td class="t-name">${t}</td>
+      ${DAYS.map(d => `<td class="t-box${d.weekend ? ' weekend' : ''}"><span class="cbx"></span></td>`).join('')}
+    </tr>`).join('');
+    return `<div class="dailies">
+      <div class="dailies-title">Dailies</div>
+      <table class="dtbl">
+        <colgroup>
+          <col class="c-name">
+          ${DAYS.map(() => '<col class="c-day">').join('')}
+        </colgroup>
+        <thead>
+          <tr><th class="h-name">Obiceiurile mele zilnice</th>${headDays}</tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
+  }
+
+  function page(child) {
+    return `<div class="page ${child.cls}" data-screen-label="${child.name}">
+      <div class="head">
+        <div class="head-name">
+          <div class="head-eyebrow">Calendar săptămânal</div>
+          <h1>${child.name}</h1>
+          <div class="age">${child.age} ani</div>
+        </div>
+        <div class="head-meta">
+          <div class="head-title">Sarcinile mele ale săptămânii</div>
+          <div class="head-fields">
+            <div class="field"><span>Luna</span><span class="filled">${WEEK.monthLabel}</span></div>
+            <div class="field week"><span>Săptămâna</span><span class="filled">${WEEK.weekLabel}</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="body">
+        <div class="days">
+          ${DAYS.map(dayCol).join('')}
+        </div>
+        <div class="goals">
+          <div class="goals-head">
+            <div class="ge">Țintește sus</div>
+            <div class="gt">Obiectivele lunii</div>
+          </div>
+          <ul class="goals-list">
+            ${GOALS.map(g => `<li class="goal"><span class="cbx"></span><span>${g}</span></li>`).join('')}
+          </ul>
+        </div>
+      </div>
+
+      ${dailiesTable(child)}
+
+      <div class="foot">★ sarcină specială • bifează fiecare căsuță când termini</div>
+    </div>`;
+  }
+
+  const CHILDREN = [
+    { name: 'Alex', age: 12, cls: 'alex' },
+    { name: 'Max', age: 9, cls: 'max' },
+  ];
+
+  document.getElementById('root').innerHTML = CHILDREN.map(page).join('');
+</script>
+</body>
+</html>
