@@ -1,0 +1,67 @@
+import type { LocalDate } from './dates.js';
+import type { FamilyRole, Locale, UserKind } from './account.js';
+import type { HabitKind, HabitStatus, LogStatus } from './habit.js';
+
+/** Response shapes shared by the API and its clients. */
+
+export interface UserDto {
+  id: string;
+  kind: UserKind;
+  name: string;
+  email: string | null;
+  avatar: string | null;
+  accentColor: string;
+  birthYear: number | null;
+  timezone: string;
+  locale: Locale;
+}
+
+export interface FamilyMemberDto extends UserDto {
+  role: FamilyRole;
+}
+
+export interface FamilyDto {
+  id: string;
+  name: string;
+  code: string;
+  members: FamilyMemberDto[];
+}
+
+export interface MeDto {
+  user: UserDto;
+  family: FamilyDto | null;
+  /** The people this user may track habits for: themself, plus children for a parent. */
+  profiles: UserDto[];
+}
+
+export interface AuthResponse {
+  accessToken: string;
+  me: MeDto;
+}
+
+export interface HabitDto {
+  id: string;
+  title: string;
+  description: string | null;
+  icon: string | null;
+  color: string | null;
+  kind: HabitKind;
+  weekdays: number[];
+  timesPerWeek: number | null;
+  optional: boolean;
+  startDate: LocalDate;
+  endDate: LocalDate | null;
+  status: HabitStatus;
+  endedOn: LocalDate | null;
+  assigneeIds: string[];
+  reminderTimes: string[];
+  createdById: string;
+  createdAt: string;
+}
+
+export interface HabitLogDto {
+  habitId: string;
+  userId: string;
+  date: LocalDate;
+  status: LogStatus;
+}
