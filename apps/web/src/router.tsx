@@ -6,6 +6,8 @@ import { ChildLoginPage } from '@/pages/auth/child-login-page';
 import { LoginPage } from '@/pages/auth/login-page';
 import { RegisterPage } from '@/pages/auth/register-page';
 import { FamilyPage } from '@/pages/family/family-page';
+import { HabitEditorPage } from '@/pages/habits/habit-editor-page';
+import { HabitsPage } from '@/pages/habits/habits-page';
 import { PlaceholderPage } from '@/pages/placeholder-page';
 
 function Splash() {
@@ -49,7 +51,9 @@ export const router = createBrowserRouter([
     children: [
       { path: '/today', element: <PlaceholderPage title="Azi" /> },
       { path: '/week', element: <PlaceholderPage title="Săptămâna" /> },
-      { path: '/habits', element: <PlaceholderPage title="Deprinderi" /> },
+      { path: '/habits', element: <HabitsPage /> },
+      { path: '/habits/new', element: <HabitEditorPage /> },
+      { path: '/habits/:id/edit', element: <HabitEditorPage /> },
       { path: '/family', element: <FamilyPage /> },
     ],
   },
