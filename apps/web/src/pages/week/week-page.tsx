@@ -108,6 +108,7 @@ export function WeekPage() {
           </Button>
           <Link
             to={printHref}
+            aria-label={t.tracking.print}
             className="inline-flex h-11 items-center gap-2 rounded-xl bg-brand-500 px-4 font-bold text-white hover:bg-brand-600"
           >
             <Printer className="size-5" aria-hidden />{' '}

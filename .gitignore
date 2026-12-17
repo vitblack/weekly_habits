@@ -22,3 +22,7 @@ apps/api/src/generated/
 .thumbnail
 .idea/
 *.log
+
+# Playwright
+test-results/
+playwright-report/

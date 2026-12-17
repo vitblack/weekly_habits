@@ -20,7 +20,6 @@ export function LanguageSwitch() {
           type="button"
           lang={l}
           aria-pressed={locale === l}
-          aria-label={NAMES[l]}
           onClick={() => setLocale(l)}
           className={cn(
             'h-9 min-w-11 cursor-pointer rounded-lg px-2 text-sm font-bold uppercase transition-colors',
@@ -28,6 +27,8 @@ export function LanguageSwitch() {
           )}
         >
           {l}
+          {/* The visible code stays part of the name: "RO — Română". */}
+          <span className="sr-only"> — {NAMES[l]}</span>
         </button>
       ))}
     </div>

@@ -8,10 +8,11 @@ export default defineConfig({
   server: {
     port: 5173,
     // Same-origin API in development, so the refresh-token cookie just works.
-    proxy: { '/api': 'http://localhost:3100' },
+    proxy: { '/api': process.env.API_URL ?? 'http://localhost:3100' },
   },
   test: {
     environment: 'node',
+    include: ['src/**/*.test.{ts,tsx}'],
     passWithNoTests: true,
   },
 });

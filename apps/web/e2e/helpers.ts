@@ -1,0 +1,72 @@
+import type { APIRequestContext, Page } from '@playwright/test';
+
+let counter = 0;
+
+export interface Account {
+  email: string;
+  password: string;
+  token: string;
+  userId: string;
+  familyCode: string | null;
+}
+
+/** Registers through the API; the page's browser context gets the session cookie. */
+export async function signUp(
+  page: Page,
+  options: { name?: string; accountType?: 'FAMILY' | 'PERSONAL'; locale?: 'ro' | 'en' } = {},
+): Promise<Account> {
+  counter++;
+  const email = `e2e-${Date.now()}-${counter}@example.com`;
+  const password = 'parola-sigura';
+  const res = await page.request.post('/api/auth/register', {
+    data: {
+      name: options.name ?? 'Ana',
+      email,
+      password,
+      accountType: options.accountType ?? 'FAMILY',
+      timezone: 'Europe/Chisinau',
+      locale: options.locale ?? 'ro',
+    },
+  });
+  if (!res.ok()) throw new Error(`register failed: ${res.status()}`);
+  const body = await res.json();
+  return {
+    email,
+    password,
+    token: body.accessToken,
+    userId: body.me.user.id,
+    familyCode: body.me.family?.code ?? null,
+  };
+}
+
+export const authed = (token: string) => ({ Authorization: `Bearer ${token}` });
+
+export async function addChild(
+  request: APIRequestContext,
+  token: string,
+  name: string,
+  pin: string,
+) {
+  const res = await request.post('/api/family/children', {
+    headers: authed(token),
+    data: { name, pin },
+  });
+  const me = await res.json();
+  return me.profiles.find((p: { name: string }) => p.name === name) as { id: string };
+}
+
+export async function addHabit(
+  request: APIRequestContext,
+  token: string,
+  data: { title: string; assigneeIds: string[]; kind?: string; startDate?: string },
+) {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Chisinau' }).format(
+    new Date(),
+  );
+  const res = await request.post('/api/habits', {
+    headers: authed(token),
+    data: { kind: 'DAILY', startDate: today, ...data },
+  });
+  if (!res.ok()) throw new Error(`habit failed: ${res.status()}`);
+  return (await res.json()) as { id: string };
+}

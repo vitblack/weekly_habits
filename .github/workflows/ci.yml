@@ -37,3 +37,13 @@ jobs:
       - name: API e2e tests
         working-directory: apps/api
         run: pnpm test:e2e
+      - name: Browser tests (Playwright, installed Google Chrome)
+        working-directory: apps/web
+        run: pnpm test:e2e
+      - name: Keep the Playwright traces of failed tests
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: apps/web/test-results/
+          retention-days: 7
