@@ -16,6 +16,7 @@ import {
   type ReactNode,
 } from 'react';
 import { api, refreshSession, setAccessToken, setSessionLostHandler } from '@/lib/api';
+import { disablePush, syncPush } from '@/lib/push';
 
 type SessionState =
   { status: 'loading' } | { status: 'anonymous' } | { status: 'authenticated'; me: MeDto };
@@ -39,6 +40,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const start = useCallback((session: AuthResponse) => {
     setAccessToken(session.accessToken);
     setState({ status: 'authenticated', me: session.me });
+    void syncPush();
   }, []);
 
   const end = useCallback(() => {
@@ -78,6 +80,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           }),
         ),
       logout: async () => {
+        // The next person to sign in on this device should not get these notifications.
+        await disablePush();
         await api('/auth/logout', { method: 'POST', anonymous: true }).catch(() => undefined);
         end();
       },

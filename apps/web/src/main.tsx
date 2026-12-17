@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router';
 import { SessionProvider } from '@/auth/session';
 import { ToastProvider } from '@/components/ui/toast';
+import { registerServiceWorker } from '@/lib/push';
 import { router } from '@/router';
 import './index.css';
 
@@ -22,3 +23,9 @@ createRoot(document.getElementById('root')!).render(
     </QueryClientProvider>
   </StrictMode>,
 );
+
+registerServiceWorker({
+  // "Făcut" was pressed on a notification: show it in any open screen.
+  onCheckedIn: () => void queryClient.invalidateQueries({ queryKey: ['tracker'] }),
+  onNavigate: (url) => void router.navigate(url),
+});
