@@ -1,7 +1,12 @@
 import { Body, Controller, HttpCode, Post, Req, Res, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Throttle } from '@nestjs/throttler';
-import { loginSchema, registerSchema, type AuthResponse } from '@weekly-habits/shared';
+import {
+  childLoginSchema,
+  loginSchema,
+  registerSchema,
+  type AuthResponse,
+} from '@weekly-habits/shared';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { Public } from '../common/auth-user.js';
@@ -9,6 +14,7 @@ import type { Env } from '../config/env.js';
 import { AuthService, type Session } from './auth.service.js';
 
 export const REFRESH_COOKIE = 'wh_refresh';
+const familyCodeSchema = childLoginSchema.pick({ familyCode: true });
 const refreshBodySchema = z.object({ refreshToken: z.string().optional() }).default({});
 
 /**
@@ -42,6 +48,24 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     return this.respond(await this.auth.login(input), req, res);
+  }
+
+  @Post('child/profiles')
+  @HttpCode(200)
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  childProfiles(@Body({ schema: familyCodeSchema }) input: z.output<typeof familyCodeSchema>) {
+    return this.auth.childProfiles(input.familyCode);
+  }
+
+  @Post('child/login')
+  @HttpCode(200)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  async childLogin(
+    @Body({ schema: childLoginSchema }) input: z.output<typeof childLoginSchema>,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    return this.respond(await this.auth.childLogin(input), req, res);
   }
 
   @Post('refresh')

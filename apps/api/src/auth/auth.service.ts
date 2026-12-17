@@ -1,5 +1,5 @@
 import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
-import type { loginSchema, registerSchema } from '@weekly-habits/shared';
+import type { childLoginSchema, loginSchema, registerSchema } from '@weekly-habits/shared';
 import type { z } from 'zod';
 import { Prisma } from '../generated/prisma/client.js';
 import { generateFamilyCode } from '../family/family-code.js';
@@ -67,6 +67,42 @@ export class AuthService {
     if (!user || !user.passwordHash || !valid)
       throw new UnauthorizedException('INVALID_CREDENTIALS');
     return this.startSession(user);
+  }
+
+  /** The children a family code unlocks, for the "who are you?" screen. */
+  async childProfiles(familyCode: string) {
+    const family = await this.prisma.family.findUnique({
+      where: { code: familyCode },
+      include: {
+        members: {
+          where: { role: 'CHILD' },
+          include: { user: true },
+          orderBy: { createdAt: 'asc' },
+        },
+      },
+    });
+    if (!family) throw new UnauthorizedException('FAMILY_CODE_INVALID');
+    return {
+      familyName: family.name,
+      children: family.members.map(({ user }) => ({
+        id: user.id,
+        name: user.name,
+        avatar: user.avatar,
+        accentColor: user.accentColor,
+      })),
+    };
+  }
+
+  async childLogin(input: z.output<typeof childLoginSchema>): Promise<Session> {
+    const member = await this.prisma.familyMember.findUnique({
+      where: { userId: input.childId },
+      include: { family: true, user: true },
+    });
+    const valid = await verifySecret(input.pin, member?.user.pinHash ?? (await DUMMY_HASH));
+    if (!member || member.role !== 'CHILD' || member.family.code !== input.familyCode || !valid) {
+      throw new UnauthorizedException('INVALID_PIN');
+    }
+    return this.startSession(member.user);
   }
 
   async refresh(refreshToken: string): Promise<Session> {
