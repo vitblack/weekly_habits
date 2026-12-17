@@ -1,0 +1,167 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// ADULT signs in with email; CHILD is a sub-account managed by a parent and signs in with a PIN.
+enum UserKind {
+  ADULT
+  CHILD
+}
+
+enum FamilyRole {
+  OWNER
+  PARENT
+  CHILD
+}
+
+enum HabitKind {
+  DAILY
+  WEEKDAYS
+  TIMES_PER_WEEK
+  MONTHLY_GOAL
+}
+
+enum HabitStatus {
+  ACTIVE
+  ESTABLISHED
+  ARCHIVED
+}
+
+enum LogStatus {
+  DONE
+  SKIPPED
+}
+
+model User {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  kind         UserKind
+  name         String
+  email        String?  @unique
+  passwordHash String?
+  pinHash      String?
+  avatar       String?
+  accentColor  String   @default("#2b5fb0")
+  birthYear    Int?
+  timezone     String   @default("Europe/Chisinau")
+  locale       String   @default("ro")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  membership    FamilyMember?
+  refreshTokens RefreshToken[]
+  habitsCreated Habit[]         @relation("HabitCreator")
+  assignments   HabitAssignee[]
+  logs          HabitLog[]      @relation("LogUser")
+  logsAuthored  HabitLog[]      @relation("LogAuthor")
+}
+
+model Family {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  name      String
+  /// Six-character code children type to sign in.
+  code      String   @unique
+  createdAt DateTime @default(now())
+
+  members FamilyMember[]
+}
+
+/// A user belongs to at most one family.
+model FamilyMember {
+  familyId  String     @db.Uuid
+  userId    String     @unique @db.Uuid
+  role      FamilyRole
+  createdAt DateTime   @default(now())
+
+  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([familyId, userId])
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @db.Uuid
+  /// SHA-256 of the token; the token itself is never stored.
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Habit {
+  id           String      @id @default(uuid(7)) @db.Uuid
+  createdById  String      @db.Uuid
+  title        String
+  description  String?
+  icon         String?
+  color        String?
+  kind         HabitKind
+  /// Bit 0 = Monday … bit 6 = Sunday. Used by WEEKDAYS.
+  weekdaysMask Int         @default(0)
+  timesPerWeek Int?
+  /// "dacă este nevoie": may be marked as not applicable for a day.
+  optional     Boolean     @default(false)
+  startDate    DateTime    @db.Date
+  endDate      DateTime?   @db.Date
+  status       HabitStatus @default(ACTIVE)
+  /// The day it was marked established or archived; no longer due from this day on.
+  endedOn      DateTime?   @db.Date
+  sortOrder    Int         @default(0)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  createdBy User            @relation("HabitCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  assignees HabitAssignee[]
+  reminders HabitReminder[]
+  logs      HabitLog[]
+}
+
+model HabitAssignee {
+  habitId String @db.Uuid
+  userId  String @db.Uuid
+
+  habit Habit @relation(fields: [habitId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([habitId, userId])
+  @@index([userId])
+}
+
+model HabitReminder {
+  id      String @id @default(uuid(7)) @db.Uuid
+  habitId String @db.Uuid
+  /// Local time of day, HH:mm, in the assignee's time zone.
+  time    String
+
+  habit Habit @relation(fields: [habitId], references: [id], onDelete: Cascade)
+
+  @@unique([habitId, time])
+}
+
+/// One check-in per habit, person and local day.
+model HabitLog {
+  habitId    String    @db.Uuid
+  userId     String    @db.Uuid
+  date       DateTime  @db.Date
+  status     LogStatus
+  loggedById String    @db.Uuid
+  loggedAt   DateTime  @default(now())
+
+  habit    Habit @relation(fields: [habitId], references: [id], onDelete: Cascade)
+  user     User  @relation("LogUser", fields: [userId], references: [id], onDelete: Cascade)
+  loggedBy User  @relation("LogAuthor", fields: [loggedById], references: [id], onDelete: Cascade)
+
+  @@id([habitId, userId, date])
+  @@index([userId, date])
+}
