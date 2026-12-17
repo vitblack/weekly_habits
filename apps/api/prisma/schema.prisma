@@ -45,17 +45,20 @@ enum PushPlatform {
 }
 
 model User {
-  id           String   @id @default(uuid(7)) @db.Uuid
-  kind         UserKind
-  name         String
-  email        String?  @unique
-  passwordHash String?
-  pinHash      String?
-  avatar       String?
-  accentColor  String   @default("#2b5fb0")
-  birthYear    Int?
-  timezone     String   @default("Europe/Chisinau")
-  locale       String   @default("ro")
+  id                String    @id @default(uuid(7)) @db.Uuid
+  kind              UserKind
+  name              String
+  email             String?   @unique
+  passwordHash      String?
+  pinHash           String?
+  /// Wrong PINs in a row; at the limit the profile is locked for a while.
+  failedPinAttempts Int       @default(0)
+  pinLockedUntil    DateTime?
+  avatar            String?
+  accentColor       String    @default("#2b5fb0")
+  birthYear         Int?
+  timezone          String    @default("Europe/Chisinau")
+  locale            String    @default("ro")
 
   /// Reminders at the times set on each habit.
   remindersEnabled Boolean @default(true)

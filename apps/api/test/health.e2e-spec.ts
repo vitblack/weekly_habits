@@ -16,4 +16,11 @@ describe('Health (e2e)', () => {
   it('GET /api/health needs no token', () => {
     return request(app.getHttpServer()).get('/api/health').expect(200).expect({ status: 'ok' });
   });
+
+  it('sends security headers', async () => {
+    const res = await request(app.getHttpServer()).get('/api/health');
+    expect(res.headers['x-content-type-options']).toBe('nosniff');
+    expect(res.headers['content-security-policy']).toContain("default-src 'none'");
+    expect(res.headers['x-powered-by']).toBeUndefined();
+  });
 });

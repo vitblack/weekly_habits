@@ -74,7 +74,13 @@ export class FamilyService {
     const { pin, ...rest } = input;
     await this.prisma.user.update({
       where: { id: childId },
-      data: { ...rest, ...(pin ? { pinHash: await hashSecret(pin) } : {}) },
+      data: {
+        ...rest,
+        // A new PIN also lifts a lock from too many wrong tries.
+        ...(pin
+          ? { pinHash: await hashSecret(pin), failedPinAttempts: 0, pinLockedUntil: null }
+          : {}),
+      },
     });
     if (pin)
       await this.prisma.refreshToken.updateMany({

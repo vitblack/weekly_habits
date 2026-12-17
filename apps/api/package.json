@@ -29,6 +29,7 @@
     "@weekly-habits/shared": "workspace:*",
     "bullmq": "^6.7.15",
     "cookie-parser": "^1.4.7",
+    "helmet": "^9.0.0",
     "ioredis": "^6.2.0",
     "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",

@@ -1,4 +1,9 @@
-import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import type { childLoginSchema, loginSchema, registerSchema } from '@weekly-habits/shared';
 import type { z } from 'zod';
 import { Prisma } from '../generated/prisma/client.js';
@@ -18,6 +23,10 @@ export interface Session {
 
 // Hash of a random string: lets a login for an unknown email take as long as a real one.
 const DUMMY_HASH = hashSecret('timing-equaliser');
+
+/** Wrong PINs before a child profile locks, and for how long. */
+export const PIN_MAX_ATTEMPTS = 5;
+export const PIN_LOCK_MINUTES = 15;
 
 @Injectable()
 export class AuthService {
@@ -98,11 +107,41 @@ export class AuthService {
       where: { userId: input.childId },
       include: { family: true, user: true },
     });
-    const valid = await verifySecret(input.pin, member?.user.pinHash ?? (await DUMMY_HASH));
-    if (!member || member.role !== 'CHILD' || member.family.code !== input.familyCode || !valid) {
+    const known =
+      member && member.role === 'CHILD' && member.family.code === input.familyCode ? member : null;
+    if (known?.user.pinLockedUntil && known.user.pinLockedUntil > new Date()) {
+      throw new ForbiddenException('PIN_LOCKED');
+    }
+    const valid = await verifySecret(input.pin, known?.user.pinHash ?? (await DUMMY_HASH));
+    if (!known || !valid) {
+      if (known) await this.recordWrongPin(known.user.id);
       throw new UnauthorizedException('INVALID_PIN');
     }
-    return this.startSession(member.user);
+    if (known.user.failedPinAttempts || known.user.pinLockedUntil) {
+      await this.prisma.user.update({
+        where: { id: known.user.id },
+        data: { failedPinAttempts: 0, pinLockedUntil: null },
+      });
+    }
+    return this.startSession(known.user);
+  }
+
+  /** Counts a wrong PIN atomically; at the limit, locks the profile and says so. */
+  private async recordWrongPin(userId: string) {
+    const { failedPinAttempts } = await this.prisma.user.update({
+      where: { id: userId },
+      data: { failedPinAttempts: { increment: 1 } },
+      select: { failedPinAttempts: true },
+    });
+    if (failedPinAttempts < PIN_MAX_ATTEMPTS) return;
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        failedPinAttempts: 0,
+        pinLockedUntil: new Date(Date.now() + PIN_LOCK_MINUTES * 60_000),
+      },
+    });
+    throw new ForbiddenException('PIN_LOCKED');
   }
 
   async refresh(refreshToken: string): Promise<Session> {

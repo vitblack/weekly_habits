@@ -98,6 +98,35 @@ describe('Family and child accounts (e2e)', () => {
       .expect(200);
   });
 
+  it('locks a child profile after 5 wrong PINs, until a parent sets a new one', async () => {
+    const { parent, code, child } = await familyWithChild();
+    const tryPin = (pin: string) =>
+      http().post('/api/auth/child/login').send({ familyCode: code, childId: child.id, pin });
+
+    for (let i = 0; i < 4; i++) await tryPin('0000').expect(401);
+    const fifth = await tryPin('0000').expect(403);
+    expect(fifth.body.message).toBe('PIN_LOCKED');
+    // Even the right PIN is refused while locked.
+    expect((await tryPin('1234').expect(403)).body.message).toBe('PIN_LOCKED');
+
+    await http()
+      .patch(`/api/family/children/${child.id}`)
+      .set(auth(parent.accessToken))
+      .send({ pin: '2468' })
+      .expect(200);
+    await tryPin('2468').expect(200);
+  });
+
+  it('forgets wrong PINs after a successful sign-in', async () => {
+    const { code, child } = await familyWithChild();
+    const tryPin = (pin: string) =>
+      http().post('/api/auth/child/login').send({ familyCode: code, childId: child.id, pin });
+    for (let i = 0; i < 4; i++) await tryPin('0000').expect(401);
+    await tryPin('1234').expect(200);
+    for (let i = 0; i < 4; i++) await tryPin('0000').expect(401);
+    await tryPin('1234').expect(200);
+  });
+
   it('removes a child', async () => {
     const { parent, child } = await familyWithChild();
     const res = await http()
