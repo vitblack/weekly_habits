@@ -72,6 +72,12 @@ export const changePasswordSchema = z
   });
 export type ChangePasswordInput = z.input<typeof changePasswordSchema>;
 
+/** Deleting an account is confirmed with its password. */
+export const deleteAccountSchema = z.object({
+  password: z.string().min(1, 'Scrie parola ca să confirmi'),
+});
+export type DeleteAccountInput = z.input<typeof deleteAccountSchema>;
+
 export const updateProfileSchema = z.object({
   name: nameSchema.optional(),
   timezone: timeZoneSchema.optional(),

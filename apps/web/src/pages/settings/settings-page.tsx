@@ -13,6 +13,7 @@ import { errorMessage } from '@/lib/errors';
 import { usePushDevice } from '@/notifications/use-push-device';
 import { CardTitle } from './card-title';
 import { PasswordCard } from './password-card';
+import { PrivacyCard } from './privacy-card';
 import { ProfileCard } from './profile-card';
 
 export function SettingsPage() {
@@ -24,6 +25,7 @@ export function SettingsPage() {
       <DeviceCard />
       <PreferencesCard />
       {me.user.kind === 'ADULT' && <PasswordCard />}
+      {me.user.kind === 'ADULT' && <PrivacyCard />}
     </section>
   );
 }

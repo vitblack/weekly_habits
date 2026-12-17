@@ -14,8 +14,8 @@ import { z } from 'zod';
 import { Authenticated, CurrentUser, Public, type AuthUser } from '../common/auth-user.js';
 import type { Env } from '../config/env.js';
 import { AuthService, type Session } from './auth.service.js';
+import { REFRESH_COOKIE, REFRESH_COOKIE_PATH } from './refresh-cookie.js';
 
-export const REFRESH_COOKIE = 'wh_refresh';
 const familyCodeSchema = childLoginSchema.pick({ familyCode: true });
 const refreshBodySchema = z.object({ refreshToken: z.string().optional() }).default({});
 
@@ -137,7 +137,7 @@ export class AuthController {
       httpOnly: true,
       sameSite: 'lax' as const,
       secure: this.config.get('NODE_ENV') === 'production',
-      path: '/api/auth',
+      path: REFRESH_COOKIE_PATH,
     };
   }
 }
