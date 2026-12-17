@@ -43,3 +43,10 @@ export function formatDate(date: string, withYear = false): string {
   const year = withYear || y !== new Date().getFullYear() ? ` ${y}` : '';
   return `${d} ${MONTHS[m - 1]}${year}`;
 }
+
+/** "1 zi", "5 zile", "20 de zile": Romanian adds "de" from 20 on (except 101–119, …). */
+export function countLabel(n: number, one: string, many: string): string {
+  if (n === 1) return `1 ${one}`;
+  const rest = n % 100;
+  return `${n} ${rest === 0 || rest >= 20 ? 'de ' : ''}${many}`;
+}

@@ -5,3 +5,4 @@ export * from './habit.js';
 export * from './recurrence.js';
 export * from './weekdays.js';
 export * from './notifications.js';
+export * from './stats.js';

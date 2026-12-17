@@ -7,6 +7,7 @@ import { LoginPage } from '@/pages/auth/login-page';
 import { RegisterPage } from '@/pages/auth/register-page';
 import { FamilyPage } from '@/pages/family/family-page';
 import { SettingsPage } from '@/pages/settings/settings-page';
+import { StatsPage } from '@/pages/stats/stats-page';
 import { HabitEditorPage } from '@/pages/habits/habit-editor-page';
 import { HabitsPage } from '@/pages/habits/habits-page';
 import { PrintPage } from '@/pages/print/print-page';
@@ -59,6 +60,7 @@ export const router = createBrowserRouter([
       { path: '/habits/:id/edit', element: <HabitEditorPage /> },
       { path: '/family', element: <FamilyPage /> },
       { path: '/settings', element: <SettingsPage /> },
+      { path: '/stats', element: <StatsPage /> },
     ],
   },
   {

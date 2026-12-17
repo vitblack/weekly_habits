@@ -264,4 +264,53 @@ describe('Habits and check-ins (e2e)', () => {
     await http().delete(`/api/habits/${habit.id}`).set(auth(parent.accessToken)).expect(204);
     await http().get(`/api/habits/${habit.id}`).set(auth(parent.accessToken)).expect(404);
   });
+
+  it('reports weekly progress, per-habit rates and formed habits', async () => {
+    const { parent, alex, childToken } = await setup();
+    const bed = (
+      await makeHabit(parent.accessToken, {
+        assigneeIds: [alex.id],
+        startDate: addDays(startOfIsoWeek(today()), -7),
+      })
+    ).body;
+    const formed = (
+      await makeHabit(parent.accessToken, { title: 'Citesc', assigneeIds: [alex.id] })
+    ).body;
+    for (const date of [today(), addDays(today(), -1)]) {
+      await http()
+        .put(`/api/habits/${bed.id}/logs`)
+        .set(auth(childToken))
+        .send({ userId: alex.id, date })
+        .expect(200);
+    }
+    await http()
+      .post(`/api/habits/${formed.id}/status`)
+      .set(auth(parent.accessToken))
+      .send({ status: 'ESTABLISHED' })
+      .expect(200);
+
+    const res = await http()
+      .get('/api/stats')
+      .query({ profileId: alex.id, weeks: 4 })
+      .set(auth(childToken))
+      .expect(200);
+    expect(res.body.weeks).toHaveLength(4);
+    expect(res.body.weeks.at(-1).monday).toBe(startOfIsoWeek(today()));
+    const lastTwo = res.body.weeks.slice(-2);
+    expect(lastTwo.reduce((n: number, w: { done: number }) => n + w.done, 0)).toBe(2);
+    expect(res.body.habits).toContainEqual(
+      expect.objectContaining({ id: bed.id, done: 2, streak: 2 }),
+    );
+    expect(res.body.established).toEqual([
+      expect.objectContaining({ id: formed.id, title: 'Citesc', endedOn: today() }),
+    ]);
+    expect(res.body.totalDone).toBe(2);
+
+    // A child sees only their own progress.
+    await http()
+      .get('/api/stats')
+      .query({ profileId: parent.me.user.id })
+      .set(auth(childToken))
+      .expect(403);
+  });
 });

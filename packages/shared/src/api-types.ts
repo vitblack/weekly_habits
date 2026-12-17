@@ -72,3 +72,30 @@ export interface TrackerDto {
   habits: HabitDto[];
   logs: HabitLogDto[];
 }
+
+export interface StatsDto {
+  profileId: string;
+  today: LocalDate;
+  /** Oldest first; the last one is the current week, still in progress. */
+  weeks: { monday: LocalDate; done: number; total: number }[];
+  /** Active habits only. */
+  habits: {
+    id: string;
+    title: string;
+    icon: string | null;
+    kind: HabitKind;
+    /** The last four weeks, this one included. */
+    done: number;
+    total: number;
+    streak: number;
+  }[];
+  established: {
+    id: string;
+    title: string;
+    icon: string | null;
+    startDate: LocalDate;
+    endedOn: LocalDate;
+  }[];
+  /** All check-ins marked done, ever. */
+  totalDone: number;
+}

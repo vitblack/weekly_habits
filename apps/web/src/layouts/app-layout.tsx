@@ -1,5 +1,6 @@
 import {
   CalendarCheck,
+  ChartColumnBig,
   CalendarDays,
   ListChecks,
   LogOut,
@@ -30,8 +31,9 @@ export function AppLayout() {
     { to: '/week', label: 'Săptămâna', icon: CalendarDays },
     ...(isChild ? [] : [{ to: '/habits', label: 'Deprinderi', icon: ListChecks }]),
     ...(isChild ? [] : [{ to: '/family', label: me.family ? 'Familia' : 'Cont', icon: Users }]),
-    { to: '/settings', label: 'Setări', icon: Settings },
   ];
+  // Children: Azi, Săptămâna, Progres. Adults also get Deprinderi and Familia: five at most.
+  nav.splice(2, 0, { to: '/stats', label: 'Progres', icon: ChartColumnBig });
 
   return (
     <div className="min-h-dvh pb-24 md:pb-0">
@@ -56,6 +58,19 @@ export function AppLayout() {
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-2">
+            <NavLink
+              to="/settings"
+              aria-label="Setări"
+              title="Setări"
+              className={({ isActive }) =>
+                cn(
+                  'flex size-10 items-center justify-center rounded-xl text-ink-soft transition-colors hover:bg-black/5',
+                  isActive && 'bg-brand-50 text-brand-600',
+                )
+              }
+            >
+              <Settings className="size-5" aria-hidden />
+            </NavLink>
             <Avatar name={me.user.name} color={me.user.accentColor} size="sm" />
             <span className="hidden font-bold sm:inline">{me.user.name}</span>
             <Button
