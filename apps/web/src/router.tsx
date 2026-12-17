@@ -9,6 +9,7 @@ import { FamilyPage } from '@/pages/family/family-page';
 import { HabitEditorPage } from '@/pages/habits/habit-editor-page';
 import { HabitsPage } from '@/pages/habits/habits-page';
 import { PlaceholderPage } from '@/pages/placeholder-page';
+import { TodayPage } from '@/pages/today/today-page';
 
 function Splash() {
   return (
@@ -49,7 +50,7 @@ export const router = createBrowserRouter([
   {
     element: <RequireSession />,
     children: [
-      { path: '/today', element: <PlaceholderPage title="Azi" /> },
+      { path: '/today', element: <TodayPage /> },
       { path: '/week', element: <PlaceholderPage title="Săptămâna" /> },
       { path: '/habits', element: <HabitsPage /> },
       { path: '/habits/new', element: <HabitEditorPage /> },
