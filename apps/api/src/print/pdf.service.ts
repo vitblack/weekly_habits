@@ -53,11 +53,12 @@ export class PdfService implements OnModuleDestroy {
 
   private getBrowser(): Promise<Browser> {
     this.browser ??= chromium
-      .launch(
-        this.config.get('CHROMIUM_PATH', { infer: true })
+      .launch({
+        ...(this.config.get('CHROMIUM_PATH', { infer: true })
           ? { executablePath: this.config.get('CHROMIUM_PATH', { infer: true }) }
-          : { channel: 'chrome' },
-      )
+          : { channel: 'chrome' }),
+        chromiumSandbox: !this.config.get('CHROMIUM_NO_SANDBOX', { infer: true }),
+      })
       .then((browser) => {
         browser.on('disconnected', () => (this.browser = undefined));
         return browser;

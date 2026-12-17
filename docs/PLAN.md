@@ -10,22 +10,30 @@ Actualizat: 17 decembrie 2026.
 | 1. Autentificare și conturi (părinte, personal, copii cu PIN)   | ✅ gata    |
 | 2. Deprinderi (CRUD, frecvențe, data de început, șabloane)      | ✅ gata    |
 | 3. Urmărire (Azi, Săptămâna, bifare un click, „formată”, serii) | ✅ gata    |
-| 4. Print A4 (din browser; PDF pe server — de făcut)             | 🟡 parțial |
+| 4. Print A4 (din browser și PDF generat pe server)              | ✅ gata    |
 | 5. Notificări (Web Push, PWA, reamintiri programate)            | ✅ gata    |
-| 6. Finisare și lansare                                          | ⏳ urmează |
+| 6. Finisare și lansare                                          | ✅ gata    |
+| Beta cu 5–10 familii (pe un server, vezi `docs/DEPLOY.md`)      | ⏳ urmează |
 | Faza 2 — iOS, Faza 3 — Android                                  | ⏳         |
 
 Abateri de la planul inițial:
 
 - Rolurile din model sunt `User.kind` = `ADULT` / `CHILD` plus rolul în familie (`OWNER` / `PARENT` / `CHILD`); contul „Părinte” = adult cu familie, contul „Personal” = adult fără familie (se poate transforma oricând în cont de familie).
 - Iconițele deprinderilor sunt SVG (Lucide), nu emoji, ca să arate la fel pe orice dispozitiv.
-- Print-ul se face deocamdată din browser (A4 landscape, o pagină pe persoană); PDF-ul generat pe server rămâne pentru etapa 6.
+- Print: foaia A4 e o singură componentă React (pachetul `packages/print`), folosită în browser și randată pe server de Chromium pentru PDF. PDF-ul e generat pe loc, nu prin coadă BullMQ: durează sub o secundă.
 - Notificări:
   - Reamintirile merg pe dispozitivele persoanei căreia îi e atribuită deprinderea; copilul le primește pe telefonul sau tableta lui. Reamintirile programate la aceeași oră se strâng într-o singură notificare și nu pleacă dacă deprinderea e deja bifată.
   - Butonul „Făcut” apare doar când notificarea e despre o singură deprindere. Folosește un token semnat, valabil 36 de ore, care nu poate fi folosit ca token de acces.
   - Rezumatul serii merge la adulți, la ora aleasă (implicit 20:00). Pleacă doar dacă a rămas ceva nebifat, la ei sau la copii.
   - Orele de liniște se aplică la toate notificările.
   - Service worker-ul nu păstrează încă nimic în cache pentru folosire offline.
+- Etapa 6:
+  - Statistici: pagina „Progres” (procent pe săptămână, pe deprinderi, serii, galeria deprinderilor formate).
+  - Limbi: română și engleză. Mesajele de validare circulă ca chei și se traduc pe client; notificările și PDF-ul folosesc limba contului.
+  - Securitate: PIN-ul copilului se blochează 15 minute după 5 încercări greșite; parola se poate schimba (deconectează celelalte dispozitive); antete de securitate (helmet).
+  - GDPR: export JSON al tuturor datelor și ștergerea contului (ultimul părinte șterge și profilurile copiilor).
+  - Accesibilitate: fiecare ecran trece verificarea automată WCAG 2.1 AA (axe-core) în testele de browser.
+  - Nu s-a făcut încă: tema întunecată și folosirea offline.
 
 Aplicație pentru formarea deprinderilor (habits), pentru familii și pentru uz personal.
 Punctul de plecare este calendarul existent `Calendar Saptamanal.html` (A4 landscape, Alex & Max), care definește deja modelul de bază:

@@ -25,6 +25,16 @@ const envSchema = z.object({
    * e.g. /usr/bin/chromium.
    */
   CHROMIUM_PATH: z.string().min(1).optional(),
+  /** Containers usually cannot give Chromium its sandbox; the HTML it prints is our own. */
+  CHROMIUM_NO_SANDBOX: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+  /**
+   * Proxy hops to trust for the client address (rate limits are per address). Set to 1
+   * behind one reverse proxy; leave unset when the API faces the internet directly.
+   */
+  TRUST_PROXY: z.coerce.number().int().min(0).default(0),
   /** Web Push keys (`pnpm --filter @weekly-habits/api vapid`); push is off without them. */
   VAPID_PUBLIC_KEY: z.string().min(1).optional(),
   VAPID_PRIVATE_KEY: z.string().min(1).optional(),

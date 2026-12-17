@@ -7,10 +7,11 @@ Planul complet: [docs/PLAN.md](docs/PLAN.md).
 
 ```
 apps/
-  api/      NestJS + Prisma (PostgreSQL)
-  web/      React + Vite
+  api/      NestJS + Prisma (PostgreSQL), BullMQ, PDF cu Chromium
+  web/      React + Vite, PWA; teste de browser în web/e2e
 packages/
   shared/   tipuri, scheme Zod și logica de recurență comune
+  print/    foaia A4 săptămânală (browser și PDF)
 design/     prototipul calendarului A4 și materiale de referință
 ```
 
@@ -46,8 +47,15 @@ Deschide http://localhost:5173.
 ```bash
 pnpm turbo run build typecheck lint test      # tot monorepo-ul
 pnpm --filter @weekly-habits/api test:e2e     # teste API pe baza de date <nume>_test
+pnpm --filter @weekly-habits/web test:e2e     # teste în Chrome + accesibilitate, baza <nume>_e2e
 pnpm format:check
 ```
+
+Testele de browser folosesc Google Chrome instalat și pornesc singure API-ul (după `pnpm build`) și aplicația web, pe porturile 3200 și 5273.
+
+## Lansare
+
+Vezi [docs/DEPLOY.md](docs/DEPLOY.md): Docker Compose pe un server, cu HTTPS automat.
 
 ## Stare
 

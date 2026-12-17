@@ -3,7 +3,8 @@
   "tasks": {
     "db:generate": {
       "inputs": ["prisma/schema.prisma"],
-      "outputs": ["src/generated/**"]
+      "outputs": ["src/generated/**"],
+      "passThroughEnv": ["DATABASE_URL"]
     },
     "build": {
       "dependsOn": ["^build", "db:generate"],
