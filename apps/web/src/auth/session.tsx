@@ -1,0 +1,104 @@
+import { useQueryClient } from '@tanstack/react-query';
+import type {
+  AuthResponse,
+  ChildLoginInput,
+  LoginInput,
+  MeDto,
+  RegisterInput,
+} from '@weekly-habits/shared';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
+import { api, refreshSession, setAccessToken, setSessionLostHandler } from '@/lib/api';
+
+type SessionState =
+  { status: 'loading' } | { status: 'anonymous' } | { status: 'authenticated'; me: MeDto };
+
+interface SessionContextValue {
+  state: SessionState;
+  login(input: LoginInput): Promise<void>;
+  register(input: RegisterInput): Promise<void>;
+  childLogin(input: ChildLoginInput): Promise<void>;
+  logout(): Promise<void>;
+  /** Replaces the cached MeDto after a change (family, children, profile). */
+  setMe(me: MeDto): void;
+}
+
+const SessionContext = createContext<SessionContextValue | null>(null);
+
+export function SessionProvider({ children }: { children: ReactNode }) {
+  const [state, setState] = useState<SessionState>({ status: 'loading' });
+  const queryClient = useQueryClient();
+
+  const start = useCallback((session: AuthResponse) => {
+    setAccessToken(session.accessToken);
+    setState({ status: 'authenticated', me: session.me });
+  }, []);
+
+  const end = useCallback(() => {
+    setAccessToken(null);
+    queryClient.clear();
+    setState({ status: 'anonymous' });
+  }, [queryClient]);
+
+  useEffect(() => {
+    setSessionLostHandler(end);
+    void refreshSession().then((session) =>
+      session ? start(session) : setState({ status: 'anonymous' }),
+    );
+  }, [start, end]);
+
+  const value = useMemo<SessionContextValue>(
+    () => ({
+      state,
+      login: async (input) =>
+        start(
+          await api<AuthResponse>('/auth/login', { method: 'POST', body: input, anonymous: true }),
+        ),
+      register: async (input) =>
+        start(
+          await api<AuthResponse>('/auth/register', {
+            method: 'POST',
+            body: input,
+            anonymous: true,
+          }),
+        ),
+      childLogin: async (input) =>
+        start(
+          await api<AuthResponse>('/auth/child/login', {
+            method: 'POST',
+            body: input,
+            anonymous: true,
+          }),
+        ),
+      logout: async () => {
+        await api('/auth/logout', { method: 'POST', anonymous: true }).catch(() => undefined);
+        end();
+      },
+      setMe: (me) => setState({ status: 'authenticated', me }),
+    }),
+    [state, start, end],
+  );
+
+  return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
+}
+
+export function useSession(): SessionContextValue {
+  const ctx = useContext(SessionContext);
+  if (!ctx) throw new Error('useSession must be used inside <SessionProvider>');
+  return ctx;
+}
+
+/** The signed-in user's data; only for components under the authenticated layout. */
+export function useMe(): MeDto {
+  const { state } = useSession();
+  if (state.status !== 'authenticated')
+    throw new Error('useMe used outside an authenticated route');
+  return state.me;
+}

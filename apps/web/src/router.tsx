@@ -1,4 +1,56 @@
-import { createBrowserRouter } from 'react-router';
-import { HomePage } from '@/pages/home-page';
+import { LoaderCircle } from 'lucide-react';
+import { createBrowserRouter, Navigate, Outlet } from 'react-router';
+import { useSession } from '@/auth/session';
+import { AppLayout } from '@/layouts/app-layout';
+import { ChildLoginPage } from '@/pages/auth/child-login-page';
+import { LoginPage } from '@/pages/auth/login-page';
+import { RegisterPage } from '@/pages/auth/register-page';
+import { PlaceholderPage } from '@/pages/placeholder-page';
 
-export const router = createBrowserRouter([{ path: '/', element: <HomePage /> }]);
+function Splash() {
+  return (
+    <div
+      className="flex min-h-dvh items-center justify-center"
+      role="status"
+      aria-label="Se încarcă"
+    >
+      <LoaderCircle className="size-8 animate-spin text-brand-500" aria-hidden />
+    </div>
+  );
+}
+
+/** Only for signed-out visitors; signed-in users go to their day. */
+function GuestOnly() {
+  const { state } = useSession();
+  if (state.status === 'loading') return <Splash />;
+  if (state.status === 'authenticated') return <Navigate to="/today" replace />;
+  return <Outlet />;
+}
+
+function RequireSession() {
+  const { state } = useSession();
+  if (state.status === 'loading') return <Splash />;
+  if (state.status === 'anonymous') return <Navigate to="/login" replace />;
+  return <AppLayout />;
+}
+
+export const router = createBrowserRouter([
+  {
+    element: <GuestOnly />,
+    children: [
+      { path: '/login', element: <LoginPage /> },
+      { path: '/register', element: <RegisterPage /> },
+      { path: '/child', element: <ChildLoginPage /> },
+    ],
+  },
+  {
+    element: <RequireSession />,
+    children: [
+      { path: '/today', element: <PlaceholderPage title="Azi" /> },
+      { path: '/week', element: <PlaceholderPage title="Săptămâna" /> },
+      { path: '/habits', element: <PlaceholderPage title="Deprinderi" /> },
+      { path: '/family', element: <PlaceholderPage title="Familia" /> },
+    ],
+  },
+  { path: '*', element: <Navigate to="/today" replace /> },
+]);
