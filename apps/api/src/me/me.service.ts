@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import type { MeDto, UpdateProfileInput } from '@weekly-habits/shared';
+import type { MeDto, UpdateNotificationSettings, UpdateProfileInput } from '@weekly-habits/shared';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { toMeDto } from './me.mapper.js';
 
@@ -20,6 +20,20 @@ export class MeService {
 
   async update(userId: string, input: UpdateProfileInput): Promise<MeDto> {
     await this.prisma.user.update({ where: { id: userId }, data: input });
+    return this.getMe(userId);
+  }
+
+  async updateNotifications(userId: string, input: UpdateNotificationSettings): Promise<MeDto> {
+    const { quietHours, ...rest } = input;
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        ...rest,
+        ...(quietHours !== undefined
+          ? { quietStart: quietHours?.start ?? null, quietEnd: quietHours?.end ?? null }
+          : {}),
+      },
+    });
     return this.getMe(userId);
   }
 }

@@ -1,6 +1,7 @@
 import type { LocalDate } from './dates.js';
 import type { FamilyRole, Locale, UserKind } from './account.js';
 import type { HabitKind, HabitStatus, LogStatus } from './habit.js';
+import type { NotificationSettings } from './notifications.js';
 
 /** Response shapes shared by the API and its clients. */
 
@@ -32,6 +33,7 @@ export interface MeDto {
   family: FamilyDto | null;
   /** The people this user may track habits for: themself, plus children for a parent. */
   profiles: UserDto[];
+  notifications: NotificationSettings;
 }
 
 export interface AuthResponse {

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { LogStatus } from './habit.js';
 import {
+  countsTowardDay,
   currentStreak,
+  isPendingOn,
   isLoggableOn,
   isScheduledOn,
   weekProgress,
@@ -129,5 +131,33 @@ describe('isLoggableOn', () => {
     expect(isLoggableOn(goal, '2026-12-14')).toBe(false); // not the first
     expect(isLoggableOn(goal, '2026-11-01')).toBe(false); // before the start
     expect(isLoggableOn({ ...goal, endedOn: '2026-12-10' }, '2026-12-01')).toBe(false);
+  });
+});
+
+describe('isPendingOn / countsTowardDay', () => {
+  it('a daily habit is pending until done, and not pending when skipped', () => {
+    expect(isPendingOn(base, logs({}), '2026-12-16')).toBe(true);
+    expect(isPendingOn(base, logs({ '2026-12-16': 'DONE' }), '2026-12-16')).toBe(false);
+    expect(countsTowardDay(base, logs({ '2026-12-16': 'DONE' }), '2026-12-16')).toBe(true);
+    expect(countsTowardDay(base, logs({ '2026-12-16': 'SKIPPED' }), '2026-12-16')).toBe(false);
+  });
+
+  it('a weekdays habit is not pending on other days', () => {
+    const rule = { ...base, kind: 'WEEKDAYS' as const, weekdaysMask: weekdaysToMask([0]) };
+    expect(isPendingOn(rule, logs({}), '2026-12-14')).toBe(true);
+    expect(isPendingOn(rule, logs({}), '2026-12-15')).toBe(false);
+  });
+
+  it('a weekly habit stops being pending once the target is met', () => {
+    const rule = { ...base, kind: 'TIMES_PER_WEEK' as const, timesPerWeek: 2 };
+    const twice = logs({ '2026-12-14': 'DONE', '2026-12-15': 'DONE' });
+    expect(isPendingOn(rule, logs({ '2026-12-14': 'DONE' }), '2026-12-16')).toBe(true);
+    expect(isPendingOn(rule, twice, '2026-12-16')).toBe(false);
+    expect(countsTowardDay(rule, twice, '2026-12-16')).toBe(false);
+    expect(countsTowardDay(rule, twice, '2026-12-15')).toBe(true);
+  });
+
+  it('monthly goals are never pending for a day', () => {
+    expect(isPendingOn({ ...base, kind: 'MONTHLY_GOAL' }, logs({}), '2026-12-01')).toBe(false);
   });
 });

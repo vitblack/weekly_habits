@@ -51,8 +51,18 @@ model User {
   birthYear    Int?
   timezone     String   @default("Europe/Chisinau")
   locale       String   @default("ro")
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+
+  /// Reminders at the times set on each habit.
+  remindersEnabled Boolean @default(true)
+  /// Evening summary of what is still unchecked.
+  summaryEnabled   Boolean @default(true)
+  summaryTime      String  @default("20:00")
+  /// No notifications between these local times (HH:mm); the window may cross midnight.
+  quietStart       String?
+  quietEnd         String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   membership    FamilyMember?
   refreshTokens RefreshToken[]

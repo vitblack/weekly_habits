@@ -1,5 +1,6 @@
 import {
   addDays,
+  countsTowardDay,
   currentStreak,
   isLoggableOn,
   isScheduledOn,
@@ -181,12 +182,9 @@ function ProfileDay({
   );
   const statusOf = (h: HabitDto, on: string) => logsOf(logs, h.id, profile.id).get(on);
   // "Not applicable" days and weekly habits whose target is met don't count.
-  const counted = due.filter((h) => {
-    if (statusOf(h, date) === 'SKIPPED') return false;
-    if (h.kind !== 'TIMES_PER_WEEK') return true;
-    const { done, target } = weekProgress(toRule(h), logsOf(logs, h.id, profile.id), date);
-    return done < target || statusOf(h, date) === 'DONE';
-  });
+  const counted = due.filter((h) =>
+    countsTowardDay(toRule(h), logsOf(logs, h.id, profile.id), date),
+  );
   const doneCount = counted.filter((h) => statusOf(h, date) === 'DONE').length;
   const allDone = counted.length > 0 && doneCount === counted.length;
 

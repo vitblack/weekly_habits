@@ -1,4 +1,10 @@
-import type { FamilyDto, Locale, MeDto, UserDto } from '@weekly-habits/shared';
+import type {
+  FamilyDto,
+  Locale,
+  MeDto,
+  NotificationSettings,
+  UserDto,
+} from '@weekly-habits/shared';
 import type { FamilyRole, User } from '../generated/prisma/client.js';
 
 export function toUserDto(user: User): UserDto {
@@ -42,5 +48,20 @@ export function toMeDto(user: User, family: FamilyWithMembers | null): MeDto {
     ? members.filter((m) => m.role === 'CHILD').map((m) => toUserDto(m.user))
     : [];
 
-  return { user: toUserDto(user), family: familyDto, profiles: [toUserDto(user), ...children] };
+  return {
+    user: toUserDto(user),
+    family: familyDto,
+    profiles: [toUserDto(user), ...children],
+    notifications: toNotificationSettings(user),
+  };
+}
+
+export function toNotificationSettings(user: User): NotificationSettings {
+  return {
+    remindersEnabled: user.remindersEnabled,
+    summaryEnabled: user.summaryEnabled,
+    summaryTime: user.summaryTime,
+    quietHours:
+      user.quietStart && user.quietEnd ? { start: user.quietStart, end: user.quietEnd } : null,
+  };
 }

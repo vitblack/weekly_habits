@@ -139,3 +139,22 @@ function weeklyStreak(rule: HabitRule, logs: LogsByDate, today: LocalDate): numb
   }
   return streak;
 }
+
+/**
+ * Whether the habit counts toward the day's progress on `date`: it is scheduled, not
+ * marked "not applicable", and — for TIMES_PER_WEEK — the week's target is not already
+ * met by other days.
+ */
+export function countsTowardDay(rule: HabitRule, logs: LogsByDate, date: LocalDate): boolean {
+  if (!isScheduledOn(rule, date)) return false;
+  const status = logs.get(date);
+  if (status === 'SKIPPED') return false;
+  if (rule.kind !== 'TIMES_PER_WEEK') return true;
+  const { done, target } = weekProgress(rule, logs, date);
+  return done < target || status === 'DONE';
+}
+
+/** Whether the habit is still to be done on `date`. */
+export function isPendingOn(rule: HabitRule, logs: LogsByDate, date: LocalDate): boolean {
+  return countsTowardDay(rule, logs, date) && logs.get(date) !== 'DONE';
+}

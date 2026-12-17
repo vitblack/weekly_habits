@@ -4,3 +4,4 @@ export * from './dates.js';
 export * from './habit.js';
 export * from './recurrence.js';
 export * from './weekdays.js';
+export * from './notifications.js';
