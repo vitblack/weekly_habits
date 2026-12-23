@@ -47,3 +47,36 @@ jobs:
           name: playwright-results
           path: apps/web/test-results/
           retention-days: 7
+
+  # One pair of images per commit on main, pushed only after the checks pass. Deploying is a
+  # separate, manual step from a developer machine: bin/ops deploy (see docs/DEPLOY.md).
+  images:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        app: [api, web]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/${{ matrix.app }}/Dockerfile
+          # The server's architecture. For an ARM server: linux/arm64, on an ARM runner.
+          platforms: linux/amd64
+          push: true
+          tags: ghcr.io/${{ github.repository_owner }}/weekly-habits-${{ matrix.app }}:${{ github.sha }}
+          # bin/ops refuses to deploy an image whose label is not the commit in its tag.
+          labels: org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.app }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.app }}
