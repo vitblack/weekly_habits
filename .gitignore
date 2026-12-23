@@ -13,7 +13,9 @@ coverage/
 .env
 .env.*
 !.env.example
-!.env.prod.example
+
+# the server's address and tokens
+ansible/inventory.yml
 
 # generated
 apps/api/src/generated/

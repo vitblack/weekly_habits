@@ -1,6 +1,20 @@
-# SITE_ADDRESS is the public domain (e.g. deprinderi.example.org): Caddy then gets and
-# renews its HTTPS certificate. Use "localhost" to try it locally.
-{$SITE_ADDRESS:localhost} {
+# Plain HTTP on one port. In production the server's own Caddy (ansible/roles/caddy)
+# is in front: it has the domain and the certificate, and is this one's only client.
+{
+	auto_https off
+	# Nothing changes this configuration while it runs; a deploy replaces the container.
+	admin off
+
+	servers {
+		# The proxy in front runs on the same host. Its X-Forwarded-* headers are passed
+		# on, so the API sees the visitor's address (TRUST_PROXY=2: two proxies).
+		trusted_proxies static 127.0.0.1/32 ::1/128
+	}
+}
+
+http://:{$PORT:8080} {
+	bind {$HOST:0.0.0.0}
+
 	encode zstd gzip
 
 	header {
@@ -11,7 +25,12 @@
 	}
 
 	handle /api/* {
-		reverse_proxy {$API_UPSTREAM:api:3100}
+		reverse_proxy {$API_UPSTREAM:127.0.0.1:3100} {
+			# While the API restarts it refuses connections: wait for it instead of
+			# answering 502.
+			lb_try_duration 20s
+			lb_try_interval 250ms
+		}
 	}
 
 	handle {

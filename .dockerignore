@@ -12,3 +12,6 @@ apps/api/src/generated
 .git
 design
 docs
+ansible
+bin
+deploy

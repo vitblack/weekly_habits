@@ -1,5 +1,5 @@
-# Web image: the built app served by Caddy, which also proxies /api and gets HTTPS
-# certificates by itself. Build from the repository root:
+# Web image: the built app served by Caddy, which also proxies /api. Plain HTTP: the
+# server's own Caddy, in front, has the certificates. Build from the repository root:
 #   docker build -f apps/web/Dockerfile -t weekly-habits-web .
 FROM node:22-slim AS build
 WORKDIR /repo
