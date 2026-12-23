@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+#
+# server-notify
+#
+# Posts the text on standard input to Slack, through the incoming webhook in the
+# environment (/etc/server-notify.env). Without a webhook the text is only printed, which
+# puts it in the journal.
+#
+# The text is in Slack's format: *bold*, `code`, and &lt; &gt; &amp; for <, > and &.
+# Installed by Ansible (roles/alerts).
+
+set -euo pipefail
+
+text=$(cat)
+echo "$text"
+
+if [ -z "${SLACK_WEBHOOK_URL:-}" ]; then
+  echo "No Slack webhook is set, so this is only in the journal."
+  exit
+fi
+
+# python3 is always there, dnf needs it.
+payload=$(python3 -c 'import json, sys; print(json.dumps({"text": sys.stdin.read()}))' <<< "$text")
+curl --fail --silent --show-error --max-time 30 \
+  --header 'Content-Type: application/json' --data "$payload" "$SLACK_WEBHOOK_URL" > /dev/null

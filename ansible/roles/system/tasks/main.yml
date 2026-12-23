@@ -1,0 +1,90 @@
+# The operating system: SELinux, the clock, the journal, swap, kernel settings, automatic
+# security updates.
+
+- name: The tools that the other roles need are installed
+  ansible.builtin.dnf:
+    name:
+      - audit
+      - chrony
+      - curl
+      - dnf-automatic
+      - dnf-plugins-core
+      - policycoreutils-python-utils # semanage, for the SELinux labels
+    state: present
+
+- name: SELinux is enforcing
+  ansible.posix.selinux:
+    policy: targeted
+    state: enforcing
+
+- name: The clock is in UTC
+  community.general.timezone:
+    name: UTC
+
+- name: The clock is kept in time and the audit log is on
+  ansible.builtin.systemd_service:
+    name: '{{ item }}'
+    state: started
+    enabled: true
+  loop: [chronyd, auditd]
+
+# Without /var/log/journal the journal lives in memory, is lost at reboot, and the
+# projects' users have none of their own for `bin/ops logs` to read.
+- name: The journal has a directory on disk
+  ansible.builtin.file:
+    path: /var/log/journal
+    state: directory
+    mode: '2755'
+    group: systemd-journal
+  notify: Restart the journal
+
+- name: The journal's settings directory exists
+  ansible.builtin.file:
+    path: /etc/systemd/journald.conf.d
+    state: directory
+    mode: '0755'
+
+- name: The journal is kept, up to a size
+  ansible.builtin.copy:
+    dest: /etc/systemd/journald.conf.d/server.conf
+    content: |
+      [Journal]
+      Storage=persistent
+      SystemMaxUse=1G
+    mode: '0644'
+  notify: Restart the journal
+
+# The server has little memory. Swap turns a short peak into a slow moment instead of a
+# killed process.
+- name: The swap file exists
+  ansible.builtin.command: mkswap --file /swapfile --size {{ swap_size_mb }}M
+  args:
+    creates: /swapfile
+
+- name: The swap file is in fstab
+  ansible.posix.mount:
+    path: none
+    src: /swapfile
+    fstype: swap
+    opts: defaults
+    state: present
+  notify: Turn on the swap
+
+- name: The kernel settings are in place
+  ansible.builtin.copy:
+    src: 90-server.conf
+    dest: /etc/sysctl.d/90-server.conf
+    mode: '0644'
+  notify: Apply the kernel settings
+
+- name: Security updates install themselves
+  ansible.builtin.copy:
+    src: automatic.conf
+    dest: /etc/dnf/automatic.conf
+    mode: '0644'
+
+- name: The daily run of the updates is on
+  ansible.builtin.systemd_service:
+    name: dnf-automatic.timer
+    state: started
+    enabled: true

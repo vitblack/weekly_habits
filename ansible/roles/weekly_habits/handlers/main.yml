@@ -1,0 +1,6 @@
+# 5: there is no such unit, because nothing is deployed yet.
+- name: Restart the API
+  ansible.builtin.command: systemctl --user --machine=weekly-habits@.host try-restart weekly-habits-api.service # noqa: command-instead-of-module
+  register: weekly_habits_restart
+  changed_when: weekly_habits_restart.rc == 0
+  failed_when: weekly_habits_restart.rc not in [0, 5]

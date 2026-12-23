@@ -1,0 +1,39 @@
+# Only SSH and the web are open. Everything else on the server listens on loopback, and
+# would be closed here if it did not.
+
+- name: Firewalld is installed
+  ansible.builtin.dnf:
+    name: firewalld
+    state: present
+
+# The default zone, public, lets SSH in from the start.
+- name: Firewalld is on
+  ansible.builtin.systemd_service:
+    name: firewalld
+    state: started
+    enabled: true
+
+# It counts as started a moment before it takes changes.
+- name: Firewalld is ready
+  ansible.builtin.command: firewall-cmd --state
+  register: firewall_state
+  until: firewall_state.rc == 0
+  retries: 15
+  delay: 1
+  changed_when: false
+  when: not ansible_check_mode
+
+- name: SSH and the web are let in
+  ansible.posix.firewalld:
+    service: '{{ item }}'
+    state: enabled
+    permanent: true
+    immediate: true
+  loop: [ssh, http, https, http3]
+
+- name: Cockpit, which is not used, is not
+  ansible.posix.firewalld:
+    service: cockpit
+    state: disabled
+    permanent: true
+    immediate: true

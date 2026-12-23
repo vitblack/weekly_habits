@@ -1,0 +1,12 @@
+# Installed by Ansible (roles/caddy). The sites are in sites/, one file per project.
+{
+	# The default admin endpoint is localhost:2019, which every process on the host could
+	# reach, because the projects' containers use host networking. A socket inside the
+	# Caddy container keeps it private.
+	admin unix//run/caddy-admin.sock
+
+	# For Let's Encrypt.
+	email {{ contact_email }}
+}
+
+import sites/*.caddy

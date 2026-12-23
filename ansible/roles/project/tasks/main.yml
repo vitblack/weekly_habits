@@ -1,0 +1,87 @@
+# One project's place on the server, from an entry of `projects` in group_vars/all.yml: a
+# user that runs its containers, the login for its registry, a database, and a site in the
+# proxy. The containers themselves arrive with the project's own deploy.
+
+- name: The user exists
+  ansible.builtin.user:
+    name: '{{ project.name }}'
+    shell: /bin/bash
+    groups: ['{{ ssh_group }}']
+    append: true
+  register: project_account
+
+# Rootless Podman maps the containers' users to these ranges. useradd allots them to a new
+# user.
+- name: The user has subordinate uid and gid ranges
+  ansible.builtin.command: grep -q "^{{ project.name }}:" {{ item }}
+  loop: [/etc/subuid, /etc/subgid]
+  changed_when: false
+  when: not ansible_check_mode
+
+- name: The keys can log in as the user
+  ansible.posix.authorized_key:
+    user: '{{ project.name }}'
+    key: "{{ lookup('ansible.builtin.file', item | expanduser) }}"
+  loop: '{{ ssh_public_keys }}'
+
+# Only for this user, not for all: the admin's login must not wait for a database that
+# does not start.
+- name: The directory for the ordering drop-in exists
+  ansible.builtin.file:
+    path: /etc/systemd/system/user@{{ project_account.uid }}.service.d
+    state: directory
+    mode: '0755'
+  when: project.database | default(false)
+
+- name: The user's services start after the database and stop before it
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/user@{{ project_account.uid }}.service.d/after-postgres.conf
+    content: |
+      [Unit]
+      After=postgres.service
+    mode: '0644'
+  when: project.database | default(false)
+  notify: Reload systemd
+
+- name: Systemd knows about the drop-ins before the user's services start
+  ansible.builtin.meta: flush_handlers
+
+- name: The user's services start at boot and outlive its sessions
+  ansible.builtin.command: loginctl enable-linger {{ project.name }}
+  args:
+    creates: /var/lib/systemd/linger/{{ project.name }}
+
+- name: The settings directories exist
+  ansible.builtin.file:
+    path: '{{ project_account.home }}/.config{{ item }}'
+    state: directory
+    owner: '{{ project.name }}'
+    group: '{{ project.name }}'
+    mode: '0700'
+  loop: ['', '/containers', '/{{ project.name }}']
+
+# Podman reads this file when the login it keeps under /run is gone, which it is after
+# every reboot.
+- name: The user is logged in to the registry
+  ansible.builtin.copy:
+    dest: '{{ project_account.home }}/.config/containers/auth.json'
+    content: "{{ {'auths': {project.registry.host: {'auth': (project.registry.username ~ ':' ~ project.registry.password) | b64encode}}} | to_nice_json }}\n"
+    owner: '{{ project.name }}'
+    group: '{{ project.name }}'
+    mode: '0600'
+  no_log: true
+  when: project.registry is defined and project.registry.password | length > 0
+
+- name: The project has a database
+  ansible.builtin.command: /usr/local/bin/postgres-project {{ project.name }} {{ postgres_connections_per_project }}
+  register: project_database
+  changed_when: project_database.stdout | length > 0
+  when: project.database | default(false)
+
+- name: The project's domains are served
+  ansible.builtin.template:
+    src: site.caddy.j2
+    dest: /etc/caddy/sites/{{ project.name }}.caddy
+    mode: '0644'
+  when: project.domains | default([]) | length > 0
+  notify: Reload Caddy

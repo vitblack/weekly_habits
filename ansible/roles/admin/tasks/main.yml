@@ -1,0 +1,27 @@
+# The account that Ansible and people log in as. Its key is what protects it: sudo asks
+# for no password, as on the providers' cloud images.
+
+- name: The group that sshd lets in exists
+  ansible.builtin.group:
+    name: '{{ ssh_group }}'
+
+- name: The admin user exists
+  ansible.builtin.user:
+    name: '{{ admin_user }}'
+    shell: /bin/bash
+    groups: ['{{ ssh_group }}', wheel]
+    append: true
+
+- name: The keys can log in as the admin
+  ansible.posix.authorized_key:
+    user: '{{ admin_user }}'
+    key: "{{ lookup('ansible.builtin.file', item | expanduser) }}"
+  loop: '{{ ssh_public_keys }}'
+
+- name: The admin can use sudo
+  ansible.builtin.copy:
+    dest: /etc/sudoers.d/admin
+    content: |
+      {{ admin_user }} ALL=(ALL) NOPASSWD: ALL
+    mode: '0440'
+    validate: visudo -cf %s

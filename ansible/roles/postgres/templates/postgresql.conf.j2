@@ -1,0 +1,23 @@
+# Installed by Ansible (roles/postgres). Everything not set here has its default.
+
+listen_addresses = '127.0.0.1'
+port = 5432
+hba_file = '/etc/postgresql/pg_hba.conf'
+max_connections = {{ postgres_max_connections }}
+
+# The server's memory is shared with the projects' containers.
+shared_buffers = {{ postgres_shared_buffers }}
+effective_cache_size = {{ postgres_effective_cache_size }}
+work_mem = 4MB
+maintenance_work_mem = 64MB
+
+# The disk is a local NVMe.
+random_page_cost = 1.1
+
+# A transaction left open holds locks and keeps old rows from being cleaned up.
+idle_in_transaction_session_timeout = 5min
+
+# To the journal: journalctl -u postgres
+log_line_prefix = '%q%u@%d '
+log_min_duration_statement = 1000
+log_lock_waits = on

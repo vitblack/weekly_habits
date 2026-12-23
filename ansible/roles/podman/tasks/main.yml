@@ -1,0 +1,29 @@
+# Podman, for the shared services (system units) and for the projects (rootless).
+
+- name: Podman is installed
+  ansible.builtin.dnf:
+    name: podman
+    state: present
+
+- name: The directory for the system's containers exists
+  ansible.builtin.file:
+    path: /etc/containers/systemd
+    state: directory
+    mode: '0755'
+
+# The memory and CPU limits in the projects' units are ignored unless the controllers are
+# delegated to the users' service managers.
+- name: The directory for the delegation drop-in exists
+  ansible.builtin.file:
+    path: /etc/systemd/system/user@.service.d
+    state: directory
+    mode: '0755'
+
+- name: The projects' services can be given limits
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/user@.service.d/delegate.conf
+    content: |
+      [Service]
+      Delegate=cpu cpuset io memory pids
+    mode: '0644'
+  notify: Reload systemd

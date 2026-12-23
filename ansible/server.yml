@@ -1,0 +1,35 @@
+# Sets the server up and keeps it that way: security, Podman, the PostgreSQL that the
+# projects share, the proxy, and a place for each project. Run it after bootstrap.yml, and
+# again after any change here; it changes only what differs.
+#
+#   ansible-playbook server.yml            # --check --diff shows the changes first
+#
+# A project's containers arrive with its own deploy (here, bin/ops deploy). See
+# docs/DEPLOY.md.
+
+- name: Set up the server
+  hosts: all
+  become: true
+
+  roles:
+    - admin
+    - system
+    - alerts
+    - ssh
+    - firewall
+    - podman
+    - postgres
+    - caddy
+
+  tasks:
+    - name: Each project has its place
+      ansible.builtin.include_role:
+        name: project
+      loop: '{{ projects }}'
+      loop_control:
+        loop_var: project
+        label: '{{ project.name }}'
+
+    - name: Weekly Habits has its settings
+      ansible.builtin.include_role:
+        name: weekly_habits

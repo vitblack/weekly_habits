@@ -1,0 +1,41 @@
+# The first run on a new server, as the user the provider set up with your SSH key: makes
+# the admin account that server.yml logs in as, and installs every pending update. Run
+# once; afterwards root cannot log in.
+#
+#   ansible-playbook bootstrap.yml
+#
+# If the provider's user is not root: -e bootstrap_user=almalinux
+
+- name: Create the admin account
+  hosts: all
+  become: true
+
+  vars:
+    bootstrap_user: root
+    ansible_user: '{{ bootstrap_user }}'
+
+  roles:
+    - admin
+
+  tasks:
+    - name: The installed packages are up to date
+      ansible.builtin.dnf:
+        name: '*'
+        state: latest # noqa: package-latest
+        update_cache: true
+
+    # Its needs-restarting tells whether an update waits for a reboot.
+    - name: The dnf plugins are installed
+      ansible.builtin.dnf:
+        name: dnf-plugins-core
+        state: present
+
+    - name: A reboot is needed, or not
+      ansible.builtin.command: dnf -q needs-restarting --reboothint
+      register: reboothint
+      changed_when: false
+      failed_when: reboothint.rc not in [0, 1]
+
+    - name: The server is rebooted into the updates
+      ansible.builtin.reboot:
+      when: reboothint.rc == 1

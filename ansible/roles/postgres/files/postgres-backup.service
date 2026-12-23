@@ -1,0 +1,20 @@
+[Unit]
+Description=Dump the projects' databases
+# Ordered after PostgreSQL but not requiring it: when the database is stopped on purpose,
+# the run fails instead of starting it.
+After=postgres.service network-online.target
+Wants=network-online.target
+OnFailure=server-notify-failure@%n.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/postgres/backup.env
+# /var/lib/postgres-backup, where the newest dumps stay.
+StateDirectory=postgres-backup
+StateDirectoryMode=0700
+UMask=0077
+ExecStart=/usr/local/bin/postgres-backup
+# A oneshot unit has no start timeout of its own; a stuck upload would keep every later
+# run from starting.
+TimeoutStartSec=30min
+Nice=10

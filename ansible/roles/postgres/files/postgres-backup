@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+#
+# postgres-backup
+#
+# Dumps every project's database into /var/lib/postgres-backup and, when there is a
+# bucket, uploads the dumps to it. Run by postgres-backup.service, as root.
+#
+# The settings come from the environment (/etc/postgres/backup.env). Nothing is removed
+# from the bucket here: a lifecycle rule on the bucket does that. Installed by Ansible
+# (roles/postgres).
+
+set -euo pipefail
+
+dir=${STATE_DIRECTORY:?STATE_DIRECTORY is not set}
+keep=${BACKUPS_KEPT:?BACKUPS_KEPT is not set}
+bucket=${BACKUP_BUCKET:-}
+
+# Runs a command in the PostgreSQL container. Podman would log each one as an event, which
+# buries the run's own lines.
+in_postgres() {
+  podman --events-backend=none exec --interactive postgres "$@"
+}
+
+backup() {
+  local database=$1 name partial size uploaded
+
+  name="$database--$(date --utc +%Y-%m-%d--%H-%M).dump"
+  partial="$dir/$name.partial"
+
+  in_postgres pg_dump --format=custom "$database" > "$partial" < /dev/null || return
+  # Reading the table of contents back catches a truncated dump before it is kept as a
+  # good one.
+  in_postgres pg_restore --list < "$partial" > /dev/null || return
+  mv "$partial" "$dir/$name" || return
+  size=$(stat --format=%s "$dir/$name")
+
+  if [ -n "$bucket" ]; then
+    aws s3 cp --only-show-errors "$dir/$name" "s3://$bucket/$database/$name" || return
+    uploaded=$(aws s3api head-object --bucket "$bucket" --key "$database/$name" --query ContentLength --output text) || return
+    if [ "$uploaded" != "$size" ]; then
+      echo "s3://$bucket/$database/$name is $uploaded bytes, the dump is $size" >&2
+      return 1
+    fi
+  fi
+
+  find "$dir" -maxdepth 1 -name "$database--*.dump" | sort | head --lines=-"$keep" | xargs --no-run-if-empty rm --
+  echo "$name: $size bytes${bucket:+, uploaded to $bucket}"
+}
+
+find "$dir" -maxdepth 1 -name '*.partial' -delete
+
+databases=$(in_postgres psql --no-psqlrc --tuples-only --no-align \
+  --command="SELECT datname FROM pg_database WHERE NOT datistemplate AND datname <> 'postgres' ORDER BY 1" < /dev/null)
+
+# A database that fails does not keep the others from being saved.
+failed=()
+for database in $databases; do
+  backup "$database" || failed+=("$database")
+done
+
+if [ "${#failed[@]}" -gt 0 ]; then
+  echo "Not backed up: ${failed[*]}" >&2
+  exit 1
+fi

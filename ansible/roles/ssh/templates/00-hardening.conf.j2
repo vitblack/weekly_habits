@@ -1,0 +1,27 @@
+# Installed by Ansible (roles/ssh). Loads first; sshd keeps the first value it sees, so
+# these win over the cloud-init and redhat drop-ins.
+
+# Keys only, and only for the accounts in this group: the admin and the projects' users.
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitEmptyPasswords no
+PubkeyAuthentication yes
+AuthenticationMethods publickey
+PermitRootLogin no
+AllowGroups {{ ssh_group }}
+GSSAPIAuthentication no
+
+X11Forwarding no
+AllowAgentForwarding no
+# Tunnels from your machine to the server stay possible, for the database.
+AllowTcpForwarding local
+MaxAuthTries 3
+LoginGraceTime 30
+
+# Addresses that keep failing are turned away for a while by sshd itself
+# (PerSourcePenalties, on by default since OpenSSH 9.8), so there is no fail2ban.
+
+# Post-quantum hybrid key exchange only, in place of the crypto policy's list: ML-KEM
+# (clients from OpenSSH 9.9) or Streamlined NTRU Prime (from 8.5), each combined with
+# X25519.
+KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com

@@ -1,0 +1,16 @@
+[Unit]
+Description=Report what waits for a person on this server
+# A run of the automatic updates that is still going finishes first.
+After=dnf-automatic.service network-online.target
+Wants=network-online.target
+OnFailure=server-notify-failure@%n.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/server-notify.env
+ExecStart=/usr/local/bin/server-check
+# A oneshot unit has no start timeout of its own.
+TimeoutStartSec=10min
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true

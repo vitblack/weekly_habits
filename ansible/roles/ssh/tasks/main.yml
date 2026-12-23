@@ -1,0 +1,25 @@
+# Locks sshd down. This play is logged in as the admin, with a key, so the login that
+# stays allowed is known to work.
+
+- name: This run is not logged in as root, whose login is about to be closed
+  ansible.builtin.assert:
+    that: ansible_user == admin_user
+    fail_msg: Run bootstrap.yml first, then this playbook as {{ admin_user }}.
+    quiet: true
+
+- name: Sshd takes keys only, and no root
+  ansible.builtin.template:
+    src: 00-hardening.conf.j2
+    dest: /etc/ssh/sshd_config.d/00-hardening.conf
+    mode: '0600'
+    validate: sshd -t -f %s
+  notify: Reload sshd
+
+- name: The new settings are in use
+  ansible.builtin.meta: flush_handlers
+
+- name: A new connection still works
+  ansible.builtin.meta: reset_connection
+
+- name: The admin is still let in
+  ansible.builtin.ping:

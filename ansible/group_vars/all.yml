@@ -1,0 +1,52 @@
+# What the server looks like. Its address, the domains and the tokens are in
+# inventory.yml. A value set here wins over the `vars` there; to override one without
+# changing this file, set it under the host.
+
+# The only account that manages the server once it is set up; root cannot log in.
+admin_user: admin
+ansible_user: '{{ admin_user }}'
+
+# Public keys, on the machine that runs Ansible, that may log in as the admin and as each
+# project's user.
+ssh_public_keys:
+  - ~/.ssh/id_ed25519.pub
+
+# sshd lets in this group only.
+ssh_group: ssh-users
+
+# The projects on this server. Each gets a Unix user of its own, which runs its containers
+# with rootless Podman. To add one, see "Alt proiect pe același server" in docs/DEPLOY.md.
+#
+#   name      the Unix user, and the directory ~/.config/<name>/ with its env files
+#   database  true: a PostgreSQL role and database called like the project, with _ for -.
+#             DATABASE_URL is in ~/.config/<name>/database.env
+#   domains   optional: what the server's Caddy serves for the project, with a certificate
+#   port      with domains: where the project listens, on 127.0.0.1
+#   registry  optional: the login its images are pulled with
+projects:
+  - name: weekly-habits
+    database: true
+    domains: ['{{ weekly_habits_domain }}']
+    # Same as PORT in deploy/quadlet/weekly-habits-web.container.
+    port: 18310
+    registry:
+      host: ghcr.io
+      username: '{{ ghcr_username }}'
+      password: '{{ ghcr_token }}'
+
+# Upgrading either one: change the tag and run the playbook. For PostgreSQL only within
+# the same major version; a new major version needs the data migrated first.
+postgres_image: docker.io/library/postgres:18.7
+caddy_image: docker.io/library/caddy:2.11.9
+
+# Sized for 4 GB of memory shared with the projects.
+swap_size_mb: 2048
+postgres_memory_max: 1G
+postgres_shared_buffers: 256MB
+postgres_effective_cache_size: 1GB
+postgres_max_connections: 100
+# Per project, so that one cannot use up the connections of the others.
+postgres_connections_per_project: 30
+
+# How many dumps of each database stay on the server. There is one every 6 hours.
+postgres_backups_kept: 12

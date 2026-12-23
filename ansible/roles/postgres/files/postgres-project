@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+#
+# postgres-project <project> <connection limit>
+#
+# Gives a project its role and its database, both called like the project with _ for -,
+# and writes DATABASE_URL to ~/.config/<project>/database.env of the project's user. What
+# exists stays, except that the role gets the password from that file: on a server with
+# a restored file, the file is right.
+#
+# Prints what it created, or nothing. Installed by Ansible (roles/postgres).
+
+set -euo pipefail
+
+project=${1:?usage: postgres-project <project> <connection limit>}
+limit=${2:?usage: postgres-project <project> <connection limit>}
+
+if ! [[ $project =~ ^[a-z][a-z0-9-]*$ && $limit =~ ^[0-9]+$ ]]; then
+  echo "The project is lowercase letters, digits and dashes, and the limit a number." >&2
+  exit 1
+fi
+
+name=${project//-/_}
+file=$(getent passwd "$project" | cut --delimiter=: --fields=6)/.config/$project/database.env
+
+# Runs the SQL on standard input as the superuser.
+sql() {
+  podman exec --interactive postgres psql --no-psqlrc --quiet --tuples-only --no-align --set=ON_ERROR_STOP=1
+}
+
+if [ ! -e "$file" ]; then
+  # As the user: the directory is theirs, and so is the file.
+  runuser --user "$project" -- sh -c 'umask 077; cat > "$1"' sh "$file" \
+    <<< "DATABASE_URL=postgresql://$name:$(openssl rand -hex 32)@127.0.0.1:5432/$name"
+  echo "Created $file"
+fi
+
+password=$(sed --quiet 's|^DATABASE_URL=postgresql://[^:]*:\([0-9a-zA-Z]*\)@.*|\1|p' "$file")
+if [ -z "$password" ]; then
+  echo "$file has no DATABASE_URL with a password of letters and digits." >&2
+  exit 1
+fi
+
+if [ -z "$(sql <<< "SELECT 1 FROM pg_roles WHERE rolname = '$name'")" ]; then
+  sql <<< "CREATE ROLE $name"
+  echo "Created the role $name"
+fi
+sql <<< "ALTER ROLE $name LOGIN PASSWORD '$password' CONNECTION LIMIT $limit"
+
+if [ -z "$(sql <<< "SELECT 1 FROM pg_database WHERE datname = '$name'")" ]; then
+  sql <<< "CREATE DATABASE $name OWNER $name"
+  echo "Created the database $name"
+fi
+# By default every role may connect to every database.
+sql <<< "REVOKE ALL ON DATABASE $name FROM PUBLIC"

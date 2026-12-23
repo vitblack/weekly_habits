@@ -1,0 +1,11 @@
+# Installed by Ansible (roles/postgres). Who may connect; the first line that matches
+# decides.
+#
+# Loopback is shared by all the projects, so it is not trusted: a project gives its
+# password, and reaches only the database called like its role. The superuser connects
+# only from inside the container.
+
+# TYPE  DATABASE  USER      ADDRESS       METHOD
+local   all       postgres                peer
+host    all       postgres  all           reject
+host    sameuser  all       127.0.0.1/32  scram-sha-256

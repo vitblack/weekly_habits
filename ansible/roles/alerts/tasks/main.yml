@@ -1,0 +1,49 @@
+# What needs a person is posted to Slack, when there is a webhook, and is in the journal
+# either way: a unit that failed, a reboot that is waiting, a disk that fills up.
+
+- name: The scripts are installed
+  ansible.builtin.copy:
+    src: '{{ item }}'
+    dest: /usr/local/bin/{{ item }}
+    mode: '0755'
+  loop: [server-notify, server-notify-failure, server-check]
+
+- name: The webhook is on the server
+  ansible.builtin.copy:
+    dest: /etc/server-notify.env
+    content: |
+      SLACK_WEBHOOK_URL={{ slack_webhook_url | default('', true) }}
+    mode: '0600'
+  no_log: true
+
+- name: The units are installed
+  ansible.builtin.copy:
+    src: '{{ item }}'
+    dest: /etc/systemd/system/{{ item }}
+    mode: '0644'
+  loop: ['server-notify-failure@.service', server-check.service, server-check.timer]
+  notify: Reload systemd
+
+- name: The drop-in directory of the updates exists
+  ansible.builtin.file:
+    path: /etc/systemd/system/dnf-automatic.service.d
+    state: directory
+    mode: '0755'
+
+- name: A failed run of the updates is reported
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/dnf-automatic.service.d/notify-failure.conf
+    content: |
+      [Unit]
+      OnFailure=server-notify-failure@%n.service
+    mode: '0644'
+  notify: Reload systemd
+
+- name: The units are loaded
+  ansible.builtin.meta: flush_handlers
+
+- name: The daily check is on
+  ansible.builtin.systemd_service:
+    name: server-check.timer
+    state: started
+    enabled: true

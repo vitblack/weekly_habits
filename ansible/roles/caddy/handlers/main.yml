@@ -1,0 +1,6 @@
+# Keeps the open connections. A configuration with a mistake is refused, and Caddy goes on
+# with the one it had.
+- name: Reload Caddy
+  ansible.builtin.systemd_service:
+    name: caddy
+    state: reloaded

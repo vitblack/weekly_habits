@@ -1,0 +1,34 @@
+# The server's proxy: TLS for every project's domains. A system (root) unit, because it
+# binds ports 80 and 443. Installed by Ansible (roles/caddy) as
+# /etc/containers/systemd/caddy.container.
+
+[Unit]
+Description=Caddy reverse proxy
+Wants=network-online.target
+After=network-online.target
+
+[Container]
+ContainerName=caddy
+Image={{ caddy_image }}
+# Host networking: Caddy reaches the projects on loopback and sees the visitors' real
+# addresses.
+Network=host
+Volume=/etc/caddy:/etc/caddy:ro
+# The certificates and their account. Without them Caddy asks for new ones.
+Volume=caddy-data:/data
+Volume=caddy-config:/config
+ReadOnly=true
+DropCapability=all
+AddCapability=NET_BIND_SERVICE
+NoNewPrivileges=true
+LogDriver=journald
+
+[Service]
+Restart=always
+RestartSec=2
+# systemctl reload caddy: applies /etc/caddy without dropping connections.
+ExecReload=/usr/bin/podman exec caddy caddy reload --config /etc/caddy/Caddyfile --address unix//run/caddy-admin.sock
+MemoryMax=256M
+
+[Install]
+WantedBy=multi-user.target

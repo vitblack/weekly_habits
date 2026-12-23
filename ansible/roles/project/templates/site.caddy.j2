@@ -1,0 +1,11 @@
+# Installed by Ansible (roles/project).
+{{ project.domains | join(', ') }} {
+	header Strict-Transport-Security "max-age=31536000"
+
+	reverse_proxy 127.0.0.1:{{ project.port }} {
+		# A project that restarts refuses connections for a moment: wait for it instead of
+		# answering 502.
+		lb_try_duration 20s
+		lb_try_interval 250ms
+	}
+}

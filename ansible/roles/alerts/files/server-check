@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+#
+# server-check
+#
+# Reports what waits for a person: a reboot into updates that are already installed,
+# services that run replaced code, or a disk that is filling up. The automatic updates
+# restart nothing, so without this nothing says that a fix is on disk and not yet in use.
+# When nothing waits, nothing is posted.
+#
+# Run once a day by server-check.timer, as root. Installed by Ansible (roles/alerts).
+
+set -euo pipefail
+
+# Percent of the root filesystem in use.
+disk_limit=80
+
+join() {
+  paste --serial --delimiters=, - | sed 's/,/, /g'
+}
+
+waiting=()
+
+# Exit status 1 means a reboot is needed, with the updated packages listed as "  * name".
+# dnf failing is also status 1, so the list is what counts.
+packages=""
+if ! output=$(dnf -q needs-restarting --reboothint); then
+  packages=$(sed --quiet 's/^  \* //p' <<< "$output" | join)
+  if [ -z "$packages" ]; then
+    echo "dnf needs-restarting failed: $output" >&2
+    exit 1
+  fi
+fi
+
+if [ -n "$packages" ]; then
+  waiting+=("• Reboot needed. Updated since boot: $packages")
+else
+  # A reboot restarts every service, so they are only listed without one.
+  services=$(dnf -q needs-restarting --services | join)
+  if [ -n "$services" ]; then
+    waiting+=("• Services running replaced code: $services")
+  fi
+fi
+
+used=$(df --output=pcent / | tail --lines=1 | tr --delete ' %')
+if [ "$used" -ge "$disk_limit" ]; then
+  waiting+=("• The disk is $used% full")
+fi
+
+if [ "${#waiting[@]}" -eq 0 ]; then
+  echo "Nothing waits"
+  exit
+fi
+
+server-notify << TEXT
+*$(hostname)* needs attention:
+$(printf '%s\n' "${waiting[@]}")
+TEXT

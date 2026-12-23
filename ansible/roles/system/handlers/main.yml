@@ -1,0 +1,11 @@
+- name: Restart the journal
+  ansible.builtin.shell: systemd-tmpfiles --create --prefix /var/log/journal && systemctl restart systemd-journald && journalctl --flush
+  changed_when: true
+
+- name: Turn on the swap
+  ansible.builtin.command: swapon --all
+  changed_when: true
+
+- name: Apply the kernel settings
+  ansible.builtin.command: sysctl --load /etc/sysctl.d/90-server.conf
+  changed_when: true

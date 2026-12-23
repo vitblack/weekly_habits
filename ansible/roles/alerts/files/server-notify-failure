@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+#
+# server-notify-failure <unit>
+#
+# Reports that a systemd unit failed, with the end of its log. Run by
+# server-notify-failure@.service, which systemd starts for a unit that names it in
+# OnFailure=. Installed by Ansible (roles/alerts).
+
+set -euo pipefail
+
+unit=${1:?usage: server-notify-failure <unit>}
+
+# The end of the unit's log, with the characters that mean something to Slack replaced.
+log=$(journalctl --unit="$unit" --lines=15 --no-pager --output=cat |
+  cut --characters=1-300 | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g')
+
+server-notify << TEXT
+*$(hostname)*: \`$unit\` failed.
+\`\`\`
+$log
+\`\`\`
+More: \`journalctl -u $unit\`
+TEXT

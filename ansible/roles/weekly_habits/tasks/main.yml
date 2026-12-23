@@ -1,0 +1,20 @@
+# The settings of this repository's app, in ~/.config/weekly-habits/ of its user. The
+# project role made the user and database.env. The units in deploy/quadlet/ read them all.
+
+- name: The app's own settings are on the server
+  ansible.builtin.copy:
+    dest: /home/weekly-habits/.config/weekly-habits/env
+    content: |
+      WEB_ORIGIN=https://{{ weekly_habits_domain }}
+      VAPID_SUBJECT=mailto:{{ contact_email }}
+    owner: weekly-habits
+    group: weekly-habits
+    mode: '0600'
+  notify: Restart the API
+
+# Made on the server, so they never pass through this machine or the repository.
+- name: The app's secrets are generated, once
+  ansible.builtin.command:
+    cmd: runuser --login weekly-habits --command 'bash -s'
+    stdin: "{{ lookup('ansible.builtin.file', 'generate-secrets') }}"
+    creates: /home/weekly-habits/.config/weekly-habits/secrets.env

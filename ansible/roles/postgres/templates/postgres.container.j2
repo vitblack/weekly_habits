@@ -1,0 +1,49 @@
+# The PostgreSQL that the projects on this server share. Installed by Ansible
+# (roles/postgres) as /etc/containers/systemd/postgres.container.
+#
+#   sudo podman exec -it postgres psql -U postgres     a superuser shell
+
+[Unit]
+Description=PostgreSQL, shared by the projects on this server
+
+[Container]
+ContainerName=postgres
+Image={{ postgres_image }}
+# Host networking: PostgreSQL binds to loopback only (postgresql.conf), where the
+# projects' containers, on host networking as well, reach it at 127.0.0.1:5432.
+Network=host
+# The container's users are none of the server's: its root and its postgres user are
+# plain numbers outside.
+UIDMap=0:200000:65536
+GIDMap=0:200000:65536
+User=postgres
+DropCapability=all
+NoNewPrivileges=true
+EnvironmentFile=/etc/postgres/superuser.env
+# The image keeps the data in a directory per major version below this one.
+Volume=postgres-data:/var/lib/postgresql
+Volume=/etc/postgres/conf:/etc/postgresql:ro
+Exec=postgres -c config_file=/etc/postgresql/postgresql.conf
+# Parallel queries share memory through /dev/shm; the default is 64 MB.
+ShmSize=256m
+# The unit counts as started once connections are accepted, so what is ordered after it
+# finds a working database.
+HealthCmd=pg_isready --quiet
+HealthInterval=30s
+HealthStartupCmd=pg_isready --quiet
+HealthStartupInterval=1s
+HealthStartupRetries=0
+Notify=healthy
+LogDriver=journald
+StopTimeout=60
+
+[Service]
+Restart=always
+RestartSec=2
+# The first start creates the database.
+TimeoutStartSec=5min
+TimeoutStopSec=90
+MemoryMax={{ postgres_memory_max }}
+
+[Install]
+WantedBy=multi-user.target

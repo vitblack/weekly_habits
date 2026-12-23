@@ -1,0 +1,20 @@
+# Started by systemd when a unit that names it in OnFailure= fails; the instance is that
+# unit's name. To report another unit of ours, put this in its [Unit] section:
+#   OnFailure=server-notify-failure@%n.service
+
+[Unit]
+Description=Report that %i failed
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# The Slack webhook. Whoever has the URL can post to the channel.
+EnvironmentFile=/etc/server-notify.env
+ExecStart=/usr/local/bin/server-notify-failure %i
+# A oneshot unit has no start timeout of its own.
+TimeoutStartSec=2min
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
