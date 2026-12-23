@@ -129,7 +129,7 @@ model Habit {
   /// Bit 0 = Monday … bit 6 = Sunday. Used by WEEKDAYS.
   weekdaysMask Int         @default(0)
   timesPerWeek Int?
-  /// "dacă este nevoie": may be marked as not applicable for a day.
+  /// "Only if needed": may be marked as not applicable for a day.
   optional     Boolean     @default(false)
   startDate    DateTime    @db.Date
   endDate      DateTime?   @db.Date

@@ -5,11 +5,11 @@ import { isLocalDate } from './dates.js';
 export const HABIT_KINDS = ['DAILY', 'WEEKDAYS', 'TIMES_PER_WEEK', 'MONTHLY_GOAL'] as const;
 export type HabitKind = (typeof HABIT_KINDS)[number];
 
-/** ACTIVE: being built. ESTABLISHED: marked as formed ("implementată"). ARCHIVED: dropped. */
+/** ACTIVE: being built. ESTABLISHED: marked as formed. ARCHIVED: dropped. */
 export const HABIT_STATUSES = ['ACTIVE', 'ESTABLISHED', 'ARCHIVED'] as const;
 export type HabitStatus = (typeof HABIT_STATUSES)[number];
 
-/** SKIPPED is "nu a fost cazul" for optional habits: it neither counts nor breaks a streak. */
+/** SKIPPED is "not needed" for optional habits: it neither counts nor breaks a streak. */
 export const LOG_STATUSES = ['DONE', 'SKIPPED'] as const;
 export type LogStatus = (typeof LOG_STATUSES)[number];
 
@@ -27,7 +27,7 @@ const habitFields = {
   weekdays: z.array(z.number().int().min(0).max(6)).max(7).optional(),
   /** Required for TIMES_PER_WEEK. */
   timesPerWeek: z.number().int().min(1).max(7).optional(),
-  /** "dacă este nevoie": may be marked as not applicable for a day. */
+  /** "Only if needed": may be marked as not applicable for a day. */
   optional: z.boolean().default(false),
   startDate: localDateSchema,
   endDate: localDateSchema.optional(),

@@ -18,7 +18,7 @@ interface ActionPayload {
 }
 
 /**
- * Signs the "Făcut" button of a reminder: it checks in one habit, for one person, on one
+ * Signs the "Done" button of a reminder: it checks in one habit, for one person, on one
  * day. Signed with a key derived for this purpose only, so it never passes as an access token.
  */
 @Injectable()

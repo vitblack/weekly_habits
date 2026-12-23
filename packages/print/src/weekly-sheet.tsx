@@ -115,7 +115,7 @@ const LABELS = {
 
 const monthOf = (d: LocalDate) => Number(d.slice(5, 7)) - 1;
 
-/** "Decembrie 2026", or "Decembrie/Ianuarie 2027" when the week spans two months. */
+/** "December 2026", or "December/January 2027" when the week spans two months. */
 export function weekMonthLabel(monday: LocalDate, locale: SheetLocale = 'ro'): string {
   const { months } = LABELS[locale];
   const sunday = addDays(monday, 6);

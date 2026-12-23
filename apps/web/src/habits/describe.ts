@@ -1,7 +1,7 @@
 import type { HabitDto } from '@weekly-habits/shared';
 import type { Messages } from '@/i18n';
 
-/** "Zilnic", "Lun, Mie, Vin", "3× pe săptămână", "Obiectiv lunar" — in the user's language. */
+/** "Every day", "Mon, Wed, Fri", "3× a week", "Monthly goal" — in the user's language. */
 export function describeSchedule(
   habit: Pick<HabitDto, 'kind' | 'weekdays' | 'timesPerWeek'>,
   t: Messages,

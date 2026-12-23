@@ -135,7 +135,7 @@ export class HabitsService {
   }
 
   /**
-   * ESTABLISHED ("formată") and ARCHIVED stop the habit from today on; past weeks
+   * ESTABLISHED ("formed") and ARCHIVED stop the habit from today on; past weeks
    * keep it. ACTIVE brings it back.
    */
   async setStatus(actor: AuthUser, habitId: string, status: HabitStatus): Promise<HabitDto> {

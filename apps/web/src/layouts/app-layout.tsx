@@ -36,7 +36,7 @@ export function AppLayout() {
       ? []
       : [{ to: '/family', label: me.family ? t.nav.family : t.nav.account, icon: Users }]),
   ];
-  // Children: Azi, Săptămâna, Progres. Adults also get Deprinderi and Familia: five at most.
+  // Children: Today, Week, Progress. Adults also get Habits and Family: five at most.
   nav.splice(2, 0, { to: '/stats', label: t.nav.progress, icon: ChartColumnBig });
 
   return (

@@ -8,7 +8,7 @@ interface Toast {
 
 const ToastContext = createContext<((toast: Omit<Toast, 'id'>) => void) | null>(null);
 
-/** Short messages at the bottom of the screen, with an optional action such as "Anulează". */
+/** Short messages at the bottom of the screen, with an optional action such as "Undo". */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
 

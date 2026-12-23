@@ -61,7 +61,7 @@ export class PushController {
     return { sent };
   }
 
-  /** "Făcut" pressed on a reminder: the service worker sends the token it came with. */
+  /** "Done" pressed on a reminder: the service worker sends the token it came with. */
   @Public()
   @Post('action/check-in')
   @HttpCode(204)

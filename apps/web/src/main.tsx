@@ -28,7 +28,7 @@ createRoot(document.getElementById('root')!).render(
 );
 
 registerServiceWorker({
-  // "Făcut" was pressed on a notification: show it in any open screen.
+  // "Done" was pressed on a notification: show it in any open screen.
   onCheckedIn: () => void queryClient.invalidateQueries({ queryKey: ['tracker'] }),
   onNavigate: (url) => void router.navigate(url),
 });

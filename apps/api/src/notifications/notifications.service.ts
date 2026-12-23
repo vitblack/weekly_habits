@@ -24,7 +24,7 @@ export class NotificationsService {
     return this.push.sendToUser(notification.userId, notification.payload, notification.ttlSeconds);
   }
 
-  /** The "Făcut" button on a reminder. */
+  /** The "Done" button on a reminder. */
   async checkInFromNotification(token: string): Promise<void> {
     const action = await this.actions.verify(token);
     const user = await this.prisma.user.findUnique({
