@@ -1,0 +1,231 @@
+#!/usr/bin/env bash
+
+# bin/ops deploy [commit]    deploy the tip of main, or a commit on it
+# bin/ops rollback           return to the previously deployed images
+# bin/ops status             show the services and the deployed commits
+# bin/ops logs [service]     follow the logs: api (default), web or redis
+#
+# Drives the server over SSH as the weekly-habits user. Needs DEPLOY_HOST, in .env or in
+# the environment, and a server prepared by ansible/server.yml. A deploy needs the
+# commit's images already built by GitHub Actions. See docs/DEPLOY.md.
+
+set -euo pipefail
+
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+
+# The server's address or SSH alias, from .env (see .env.example). The environment wins
+# over the file.
+if [ -z "${DEPLOY_HOST:-}" ] && [ -f "$ROOT/.env" ]; then
+  # shellcheck source=/dev/null
+  . "$ROOT/.env"
+fi
+SSH_USER=weekly-habits
+
+# Only commits on this branch can be deployed.
+BRANCH=main
+
+# One pair of images per commit, pushed by .github/workflows/ci.yml.
+REGISTRY=ghcr.io/vitblack
+APPS=(weekly-habits-api weekly-habits-web)
+
+UNITS=deploy/quadlet
+REDIS=weekly-habits-redis
+# Where rootless Podman looks for Quadlet units, relative to the user's home.
+UNIT_DIR=.config/containers/systemd
+
+# Seconds to wait for the app to answer after a restart. It takes ~5.
+HEALTH_TIMEOUT=60
+
+# One shared connection for the whole deploy.
+SSH_OPTIONS=(-oControlMaster=auto "-oControlPath=~/.ssh/weekly-habits-%C" -oControlPersist=60)
+
+usage() {
+  sed -n '3,6s/^# //p' "$0" >&2
+  exit 1
+}
+
+say() {
+  echo "==> $*"
+}
+
+die() {
+  echo "$*" >&2
+  exit 1
+}
+
+# Runs a command on the server.
+remote() {
+  ssh "${SSH_OPTIONS[@]}" "$TARGET" "$1" < /dev/null
+}
+
+# The same, with this script's standard input as the command's.
+remote_with_input() {
+  ssh "${SSH_OPTIONS[@]}" "$TARGET" "$1"
+}
+
+# The id of an image on the server, or nothing when there is no such image.
+image_id() {
+  remote "podman image inspect --format '{{.Id}}' $1 2>/dev/null" || true
+}
+
+# The commit an image says it was built from; the build labels it.
+revision() {
+  remote "podman image inspect --format '{{index .Labels \"org.opencontainers.image.revision\"}}' $1 2>/dev/null" || true
+}
+
+# The commit to deploy: the ref or, without one, the tip of the branch on origin. A
+# commit that is not on the branch is refused.
+resolve() {
+  local tip=origin/$BRANCH ref sha
+
+  git -C "$ROOT" fetch --quiet origin "$BRANCH" || die "Could not fetch $BRANCH from origin."
+  ref=${1:-$tip}
+  sha=$(git -C "$ROOT" rev-parse --verify --quiet "$ref^{commit}") || die "$ref is not a commit in this repository."
+  git -C "$ROOT" merge-base --is-ancestor "$sha" "$tip" || die "${sha:0:7} is not on $tip, so it cannot be deployed."
+  echo "$sha"
+}
+
+# Installs a unit, and says "changed" when the server had another version of it or none.
+install_unit() {
+  local file=$UNIT_DIR/$1.container
+
+  remote_with_input "
+    set -e
+    mkdir -p $UNIT_DIR
+    cat > $file.new
+    if cmp --silent $file.new $file; then rm $file.new; else mv $file.new $file; echo changed; fi
+  " < "$ROOT/$UNITS/$1.container" || die "Could not install $1.container on $TARGET."
+}
+
+# Restarts the app and waits until it answers, through the web container, so both are
+# checked. Requests that arrive in between wait in the server's proxy.
+restart_and_wait() {
+  say "Restarting the app"
+  remote "systemctl --user restart ${APPS[*]/%/.service}" &&
+    remote "for attempt in \$(seq $HEALTH_TIMEOUT); do curl --fail --silent --output /dev/null --max-time 2 http://127.0.0.1:$PORT/api/health && exit 0; sleep 1; done; exit 1"
+}
+
+# Points the `current` tags at the images given, in the order of APPS, and restarts the
+# app. If it does not answer, `current` is restored and the app goes back to the images
+# it ran before.
+release() {
+  local images=("$@") old=() new i
+
+  for i in "${!APPS[@]}"; do
+    old[i]=$(image_id "localhost/${APPS[i]}:current")
+    remote "podman tag ${images[i]} localhost/${APPS[i]}:current" || die "Could not tag ${images[i]}."
+  done
+
+  if restart_and_wait; then
+    new=$(image_id "localhost/${APPS[0]}:current")
+    # Deploying the same commit again keeps the earlier release to roll back to.
+    if [ -n "${old[0]}" ] && [ "${old[0]}" != "$new" ]; then
+      for i in "${!APPS[@]}"; do
+        remote "podman tag ${old[i]} localhost/${APPS[i]}:previous" || die "Could not tag the replaced ${APPS[i]}."
+      done
+    fi
+    return
+  fi
+
+  remote "journalctl --user ${APPS[*]/#/--unit } --lines 40 --no-pager" || true
+  [ -n "${old[0]}" ] || die "The app did not answer, and there is no earlier release to restore."
+
+  say "The app did not answer; restoring the release that was running"
+  for i in "${!APPS[@]}"; do
+    remote "podman tag ${old[i]} localhost/${APPS[i]}:current" || die "Could not restore ${APPS[i]}."
+  done
+  restart_and_wait || die "Restoring failed as well: check the services on the server."
+  die "Deploy failed. The app is back on the release it was running."
+}
+
+# Removes the app's images except the current and the previous release.
+prune() {
+  remote "
+    keep=\$(podman image inspect --format '{{.Id}}' ${APPS[*]/%/:current} ${APPS[*]/%/:previous} 2>/dev/null)
+    podman images --no-trunc --format '{{.ID}} {{.Repository}}:{{.Tag}}' | grep $REGISTRY/ | while read -r id ref; do
+      echo \"\$keep\" | grep -qx \"\${id#sha256:}\" || podman rmi \"\$ref\" > /dev/null
+    done
+    podman image prune --force > /dev/null
+  " || true
+}
+
+deploy() {
+  local sha app found redis_image redis_unit images=()
+
+  sha=$(resolve "${1:-}")
+  say "Deploying $(git -C "$ROOT" log -1 --format='%h %s' "$sha")"
+
+  for app in "${APPS[@]}"; do
+    images+=("$REGISTRY/$app:$sha")
+  done
+  redis_image=$(sed -n 's/^Image=//p' "$ROOT/$UNITS/$REDIS.container")
+
+  say "Fetching the images"
+  remote "podman pull --quiet ${images[*]} > /dev/null" ||
+    die "The images could not be pulled. Has the GitHub Actions run for ${sha:0:7} finished?"
+  remote "podman image exists $redis_image || podman pull --quiet $redis_image > /dev/null" ||
+    die "$redis_image could not be pulled."
+
+  # The tag only claims a commit, so an image whose label says otherwise is refused.
+  for app in "${images[@]}"; do
+    found=$(revision "$app")
+    [ "$found" = "$sha" ] || die "$app is labelled as built from '$found', expected $sha. Nothing was restarted."
+  done
+
+  say "Applying the migrations"
+  remote "podman run --rm --network host --env-file .config/weekly-habits/database.env --env HOME=/tmp ${images[0]} node_modules/.bin/prisma migrate deploy" ||
+    die "The migrations failed. Nothing was restarted."
+
+  redis_unit=$(install_unit "$REDIS")
+  for app in "${APPS[@]}"; do
+    install_unit "$app" > /dev/null
+  done
+  remote "systemctl --user daemon-reload" || die "Could not load the units."
+  if [ -n "$redis_unit" ]; then
+    remote "systemctl --user restart $REDIS.service" || die "Redis did not start."
+  fi
+
+  release "${images[@]}"
+  prune
+  say "Deployed ${sha:0:7}"
+}
+
+rollback() {
+  local app id images=()
+
+  for app in "${APPS[@]}"; do
+    id=$(image_id "localhost/$app:previous")
+    [ -n "$id" ] || die "There is no previous release on the server to roll back to."
+    images+=("$id")
+  done
+  say "Rolling back to $(revision "localhost/${APPS[0]}:previous")"
+  release "${images[@]}"
+  say "Rolled back"
+}
+
+status() {
+  local tag commit
+
+  for tag in current previous; do
+    commit=$(revision "localhost/${APPS[0]}:$tag")
+    echo "$tag: $(git -C "$ROOT" log -1 --format='%h %s' "${commit:-none}" 2> /dev/null || echo "${commit:-none}")"
+  done
+  remote "systemctl --user list-units --all --no-pager --legend=false 'weekly-habits-*.service'; podman stats --no-stream --format 'table {{.Name}} {{.CPUPerc}} {{.MemUsage}}'"
+}
+
+logs() {
+  exec ssh "$TARGET" "journalctl --user --unit weekly-habits-${1:-api}.service --follow --lines 100"
+}
+
+case "${1:-} $#" in
+  "deploy 1" | "deploy 2" | "rollback 1" | "status 1" | "logs 1" | "logs 2") ;;
+  *) usage ;;
+esac
+
+[ -n "${DEPLOY_HOST:-}" ] || die "Set DEPLOY_HOST to the server's address, in .env (see .env.example) or in the environment."
+TARGET=$SSH_USER@$DEPLOY_HOST
+
+# Where the web container listens on the server, from the unit that tells it so.
+PORT=$(sed -n 's/^Environment=PORT=//p' "$ROOT/$UNITS/weekly-habits-web.container")
+
+"$@"

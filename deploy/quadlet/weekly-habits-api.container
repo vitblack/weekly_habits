@@ -1,0 +1,49 @@
+# The API, run by rootless Podman as the weekly-habits user. bin/ops installs this unit
+# in ~/.config/containers/systemd/ on every deploy; Ansible (ansible/server.yml) prepares
+# the user, the database and the env files.
+
+[Unit]
+Description=Weekly Habits API
+Wants=weekly-habits-redis.service
+After=weekly-habits-redis.service
+
+[Container]
+ContainerName=weekly-habits-api
+# bin/ops points this local tag at the release being rolled out, so a restart or a
+# reboot never needs the registry.
+Image=localhost/weekly-habits-api:current
+# Host networking: the API binds straight to loopback and reaches PostgreSQL and Redis
+# there. The port is an uncommon one, because the container shares the host's ports with
+# the other projects on the server.
+Network=host
+# DATABASE_URL, JWT_ACCESS_SECRET, REDIS_URL, VAPID_*, WEB_ORIGIN.
+EnvironmentFile=%h/.config/weekly-habits/database.env
+EnvironmentFile=%h/.config/weekly-habits/secrets.env
+EnvironmentFile=%h/.config/weekly-habits/env
+Environment=HOST=127.0.0.1
+Environment=PORT=18311
+# Two proxies in front: the server's Caddy and the one in the web image.
+Environment=TRUST_PROXY=2
+# Chromium keeps its profile and crash reports in the home directory; with a read-only
+# image only /tmp can be written to.
+Environment=HOME=/tmp
+# Without the migrations that the image runs by default: bin/ops runs them before it
+# restarts anything, so a failed migration leaves the old release running.
+Exec=node dist/main.js
+ReadOnly=true
+DropCapability=all
+NoNewPrivileges=true
+# The image's health check starts a Node process every 30 seconds, and nothing here acts
+# on its result.
+HealthCmd=none
+LogDriver=journald
+
+[Service]
+Restart=always
+RestartSec=2
+# Node (~200 MB) and the Chromium that prints PDFs, which grows with the pages printed at
+# the same time. The server has 4 GB for everything.
+MemoryMax=1G
+
+[Install]
+WantedBy=default.target

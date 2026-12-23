@@ -1,0 +1,29 @@
+# The web app: static files and the /api proxy, plain HTTP on loopback. The server's own
+# Caddy (ansible/roles/caddy) has the domain and the certificate, and forwards here.
+# Installed by bin/ops, like weekly-habits-api.container.
+
+[Unit]
+Description=Weekly Habits web app
+
+[Container]
+ContainerName=weekly-habits-web
+Image=localhost/weekly-habits-web:current
+Network=host
+Environment=HOST=127.0.0.1
+# The port the server's Caddy forwards to: `projects` in ansible/group_vars/all.yml.
+Environment=PORT=18310
+Environment=API_UPSTREAM=127.0.0.1:18311
+ReadOnly=true
+DropCapability=all
+# The caddy binary carries this capability and does not start without it.
+AddCapability=NET_BIND_SERVICE
+NoNewPrivileges=true
+LogDriver=journald
+
+[Service]
+Restart=always
+RestartSec=2
+MemoryMax=128M
+
+[Install]
+WantedBy=default.target
