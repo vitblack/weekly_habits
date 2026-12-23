@@ -1,150 +1,150 @@
-# Lansare pe server
+# Deploying to a server
 
-Un singur VPS (gândit pentru 2 vCPU, 4 GB RAM, 40 GB NVMe, AlmaLinux 10) găzduiește Weekly Habits și, alături, alte proiecte. Ansible pregătește serverul de la zero; `bin/ops` livrează aplicația.
+A single VPS (sized for 2 vCPUs, 4 GB of RAM, 40 GB NVMe, AlmaLinux 10) hosts Weekly Habits alongside other projects. Ansible sets the server up from scratch; `bin/ops` deploys the app.
 
-## Ce rulează
+## What runs
 
 ```
 internet ── 80/443 ── Caddy (HTTPS) ──┬── 127.0.0.1:18310  weekly-habits-web ── 18311 weekly-habits-api
-                                      └── 127.0.0.1:…      alt proiect
-                      PostgreSQL (127.0.0.1:5432), comun   ── 18312 weekly-habits-redis
+                                      └── 127.0.0.1:…      another project
+                      PostgreSQL (127.0.0.1:5432), shared  ── 18312 weekly-habits-redis
 ```
 
-| Ce                                    | Cine îl pornește                            | De unde vine                                        |
-| ------------------------------------- | ------------------------------------------- | --------------------------------------------------- |
-| Caddy, PostgreSQL 18                  | systemd, ca servicii ale serverului         | `ansible/server.yml`                                |
-| `weekly-habits-api`, `-web`, `-redis` | userul `weekly-habits`, cu Podman fără root | `bin/ops deploy`, din `deploy/quadlet/`             |
-| imaginile aplicației                  | GitHub Actions, după ce trec verificările   | `ghcr.io/vitblack/weekly-habits-{api,web}:<commit>` |
+| What                                  | Started by                                     | Comes from                                          |
+| ------------------------------------- | ---------------------------------------------- | --------------------------------------------------- |
+| Caddy, PostgreSQL 18                  | systemd, as system services                    | `ansible/server.yml`                                |
+| `weekly-habits-api`, `-web`, `-redis` | the `weekly-habits` user, with rootless Podman | `bin/ops deploy`, from `deploy/quadlet/`            |
+| the app's images                      | GitHub Actions, once the checks pass           | `ghcr.io/vitblack/weekly-habits-{api,web}:<commit>` |
 
-Fiecare proiect are userul lui Unix și nu vede fișierele, containerele sau baza de date ale celorlalte.
+Each project has its own Unix user and cannot see the files, containers or database of the others.
 
-## Prima instalare
+## First installation
 
-Ai nevoie, pe calculatorul tău, de Ansible (`brew install ansible`) și de cheia SSH pusă deja pe server.
+On your computer you need Ansible (`brew install ansible`) and an SSH key that is already on the server.
 
-1. **DNS**: înregistrarea A (și AAAA, dacă serverul are IPv6) a domeniului arată spre server.
-2. **Token pentru imagini**: GitHub › Settings › Developer settings › Personal access tokens (classic), doar cu dreptul `read:packages`.
-3. **Setările tale**:
+1. **DNS**: the domain's A record (and AAAA, if the server has IPv6) points to the server.
+2. **Token for the images**: GitHub › Settings › Developer settings › Personal access tokens (classic), with only the `read:packages` scope.
+3. **Your settings**:
 
    ```bash
    cd ansible
-   cp inventory.example.yml inventory.yml   # git îl ignoră
+   cp inventory.example.yml inventory.yml   # git ignores it
    ```
 
-   Completează adresa serverului, domeniul, adresa de contact și tokenul. Slack și bucket-ul pentru backup sunt opționale. Dacă cheia ta nu e `~/.ssh/id_ed25519.pub`, schimbă `ssh_public_keys` în `group_vars/all.yml`.
+   Fill in the server's address, the domain, the contact address and the token. Slack and the backup bucket are optional. If your key is not `~/.ssh/id_ed25519.pub`, change `ssh_public_keys` in `group_vars/all.yml`.
 
-4. **Serverul**, tot din directorul `ansible/`:
+4. **The server**, still from the `ansible/` directory:
 
    ```bash
-   ansible-playbook bootstrap.yml   # o singură dată, ca root: userul admin și actualizările
-   ansible-playbook server.yml      # restul; se poate rula oricând din nou
+   ansible-playbook bootstrap.yml   # once, as root: the admin user and the updates
+   ansible-playbook server.yml      # everything else; safe to run again at any time
    ```
 
-   Dacă furnizorul a pus cheia pe alt user decât root: `ansible-playbook bootstrap.yml -e bootstrap_user=almalinux`.
+   If the provider put the key on a user other than root: `ansible-playbook bootstrap.yml -e bootstrap_user=almalinux`.
 
-   După `server.yml`, root nu mai poate intra prin SSH. Intri cu `ssh admin@<server>` și folosești `sudo`.
+   After `server.yml`, root can no longer log in over SSH. Log in with `ssh admin@<server>` and use `sudo`.
 
-5. **Aplicația**, din rădăcina repo-ului, după ce GitHub Actions a terminat pentru ultimul commit de pe `main`:
+5. **The app**, from the root of the repository, once GitHub Actions has finished for the latest commit on `main`:
 
    ```bash
-   cp .env.example .env   # pune DEPLOY_HOST
+   cp .env.example .env   # set DEPLOY_HOST
    bin/ops deploy
    ```
 
-Certificatul HTTPS se obține singur, când domeniul arată spre server.
+The HTTPS certificate is obtained automatically once the domain points to the server.
 
-### Ce setează Ansible
+### What Ansible sets up
 
-- **SSH**: doar cu cheie, fără root, doar pentru grupul `ssh-users`, cu schimb de chei post-cuantic (OpenSSH 8.5 sau mai nou pe calculatorul tău). Adresele care tot greșesc sunt respinse temporar chiar de sshd, așa că nu e nevoie de fail2ban.
-- **Firewall**: deschise doar SSH, 80 și 443. PostgreSQL, Redis și aplicațiile ascultă numai pe 127.0.0.1.
-- **SELinux** activ (enforcing), containere fără privilegii și cu limite de memorie.
-- **Actualizările de securitate** se instalează singure, zilnic. Serverul nu repornește niciodată singur; verificarea zilnică anunță când e nevoie.
-- Swap de 2 GB, jurnal păstrat pe disc (cel mult 1 GB), ceas în UTC.
+- **SSH**: keys only, no root, only for the `ssh-users` group, with post-quantum key exchange (OpenSSH 8.5 or later on your computer). sshd itself temporarily rejects addresses that keep failing, so fail2ban is not needed.
+- **Firewall**: only SSH, 80 and 443 are open. PostgreSQL, Redis and the apps listen on 127.0.0.1 only.
+- **SELinux** enforcing, and containers without privileges and with memory limits.
+- **Security updates** install themselves every day. The server never reboots on its own; the daily check reports when a reboot is needed.
+- 2 GB of swap, a journal kept on disk (1 GB at most), and the clock in UTC.
 
-## Livrarea
+## Releases
 
-| Comandă                   | Ce face                                             |
-| ------------------------- | --------------------------------------------------- |
-| `bin/ops deploy`          | livrează ultimul commit de pe `main`                |
-| `bin/ops deploy <commit>` | livrează un anumit commit de pe `main`              |
-| `bin/ops rollback`        | revine la versiunea dinainte                        |
-| `bin/ops status`          | versiunea curentă, serviciile, memoria folosită     |
-| `bin/ops logs [serviciu]` | jurnalul pentru `api` (implicit), `web` sau `redis` |
+| Command                   | What it does                                       |
+| ------------------------- | -------------------------------------------------- |
+| `bin/ops deploy`          | deploys the latest commit on `main`                |
+| `bin/ops deploy <commit>` | deploys a specific commit on `main`                |
+| `bin/ops rollback`        | returns to the previous release                    |
+| `bin/ops status`          | the current release, the services, the memory used |
+| `bin/ops logs [service]`  | the logs of `api` (default), `web` or `redis`      |
 
-La un deploy, serverul descarcă imaginile, aplică migrațiile, apoi repornește aplicația. Cererile venite între timp așteaptă în proxy câteva secunde. Dacă migrațiile eșuează, nu se repornește nimic. Dacă versiunea nouă nu răspunde într-un minut, revine cea veche.
+On a deploy, the server pulls the images, applies the migrations, then restarts the app. Requests that arrive in the meantime wait in the proxy for a few seconds. If the migrations fail, nothing is restarted. If the new release does not answer within a minute, the old one is restored.
 
-`rollback` nu anulează migrațiile. O migrație trebuie deci să meargă și cu versiunea dinainte: întâi adaugi coloana, iar pe cea veche o ștergi abia într-o versiune următoare.
+`rollback` does not undo migrations. A migration must therefore also work with the previous release: add the new column first, and drop the old one only in a later release.
 
-## Baza de date
+## Database
 
-Un singur PostgreSQL pentru toate proiectele. Fiecare are un rol și o bază cu numele lui (`weekly-habits` → `weekly_habits`) și nu se poate conecta la bazele celorlalte. Parola se generează pe server, în `~/.config/<proiect>/database.env`.
+One PostgreSQL serves all the projects. Each has a role and a database named after it (`weekly-habits` → `weekly_habits`) and cannot connect to the databases of the others. The password is generated on the server, in `~/.config/<project>/database.env`.
 
 ```bash
-ssh -t admin@<server> sudo podman exec -it postgres psql weekly_habits   # consolă, ca superuser
-ssh weekly-habits@<server> cat .config/weekly-habits/database.env        # adresa și parola proiectului
-ssh -NL 5433:127.0.0.1:5432 admin@<server>                               # tunel, pentru DataGrip: localhost:5433
+ssh -t admin@<server> sudo podman exec -it postgres psql weekly_habits   # console, as superuser
+ssh weekly-habits@<server> cat .config/weekly-habits/database.env        # the project's address and password
+ssh -NL 5433:127.0.0.1:5432 admin@<server>                               # tunnel, for DataGrip: localhost:5433
 ```
 
-Memoria și numărul de conexiuni se schimbă în `ansible/group_vars/all.yml`, apoi `ansible-playbook server.yml`. PostgreSQL repornește și proiectele se reconectează singure. O versiune minoră nouă (18.x) se instalează schimbând `postgres_image`; una majoră cere întâi mutarea datelor.
+To change the memory and the number of connections, edit `ansible/group_vars/all.yml`, then run `ansible-playbook server.yml`. PostgreSQL restarts and the projects reconnect by themselves. To install a new minor version (18.x), change `postgres_image`; a major version needs the data migrated first.
 
-### Copii de siguranță
+### Backups
 
-La fiecare 6 ore se salvează toate bazele în `/var/lib/postgres-backup` (ultimele 12 copii ale fiecăreia). **Fără un bucket, copiile se pierd odată cu serverul.** Completează `backup_*` în `inventory.yml` cu un bucket S3 sau R2 și pune pe el o regulă care șterge copiile vechi; serverul nu șterge nimic de acolo.
+Every 6 hours all the databases are dumped to `/var/lib/postgres-backup` (the last 12 dumps of each). **Without a bucket, the backups are lost along with the server.** Fill in `backup_*` in `inventory.yml` with an S3 or R2 bucket, and give the bucket a lifecycle rule that deletes old dumps; the server deletes nothing there.
 
-Salvează separat, într-un manager de parole, și `~/.config/weekly-habits/secrets.env`. Cu alte chei `VAPID_*`, abonamentele la notificări existente nu mai merg.
+Also save `~/.config/weekly-habits/secrets.env` separately, in a password manager. With different `VAPID_*` keys, the existing notification subscriptions stop working.
 
 ```bash
-sudo systemctl start postgres-backup    # o copie acum
+sudo systemctl start postgres-backup    # back up now
 sudo ls -l /var/lib/postgres-backup
 ```
 
-Restaurare într-o bază separată, fără să atingi producția:
+To restore into a separate database, without touching production:
 
 ```bash
 sudo podman exec postgres createdb --owner=weekly_habits weekly_habits_restore
-sudo cat /var/lib/postgres-backup/<copie>.dump | sudo podman exec -i postgres pg_restore --dbname=weekly_habits_restore
+sudo cat /var/lib/postgres-backup/<backup>.dump | sudo podman exec -i postgres pg_restore --dbname=weekly_habits_restore
 ```
 
-Ca s-o pui în locul celei din producție, oprește aplicația, schimbă numele bazelor și pornește-o:
+To put it in place of the production one, stop the app, rename the databases and start the app again:
 
 ```bash
 ssh weekly-habits@<server> systemctl --user stop weekly-habits-api
-# pe server, ca admin:
+# on the server, as admin:
 sudo podman exec postgres psql -c 'ALTER DATABASE weekly_habits RENAME TO weekly_habits_old'
 sudo podman exec postgres psql -c 'ALTER DATABASE weekly_habits_restore RENAME TO weekly_habits'
 sudo podman exec postgres psql -c 'REVOKE ALL ON DATABASE weekly_habits FROM PUBLIC'
 ssh weekly-habits@<server> systemctl --user start weekly-habits-api
 ```
 
-## Alt proiect pe același server
+## Another project on the same server
 
-1. Adaugă-l la `projects` în `ansible/group_vars/all.yml`:
+1. Add it to `projects` in `ansible/group_vars/all.yml`:
 
    ```yaml
-   - name: alt-proiect
+   - name: other-project
      database: true
-     domains: [alt-proiect.example.org]
+     domains: [other-project.example.org]
      port: 18320
    ```
 
-2. Rulează `ansible-playbook server.yml`. Proiectul primește userul `alt-proiect`, baza `alt_proiect` și domeniul cu HTTPS.
-3. Containerele lui rulează ca userul `alt-proiect`, cu `Network=host`, ascultă pe `127.0.0.1:18320` și citesc `DATABASE_URL` din `%h/.config/alt-proiect/database.env`. Unitățile din `deploy/quadlet/` și `bin/ops` sunt un bun punct de plecare.
+2. Run `ansible-playbook server.yml`. The project gets the user `other-project`, the database `other_project` and the domain with HTTPS.
+3. Its containers run as the `other-project` user, with `Network=host`, listen on `127.0.0.1:18320` and read `DATABASE_URL` from `%h/.config/other-project/database.env`. The units in `deploy/quadlet/` and `bin/ops` are a good starting point.
 
-Alege pentru fiecare serviciu un port nefolosit: toate proiectele împart 127.0.0.1. Memoria e limita serverului: PostgreSQL poate ajunge la 1 GB, iar Weekly Habits la circa 1,3 GB.
+Choose an unused port for each service: all the projects share 127.0.0.1. Memory is the server's limit: PostgreSQL can grow to 1 GB, and Weekly Habits to about 1.3 GB.
 
-Un proiect scos din listă nu se șterge de pe server; userul, baza și `/etc/caddy/sites/<proiect>.caddy` se șterg de mână.
+A project removed from the list is not deleted from the server; delete its user, its database and `/etc/caddy/sites/<project>.caddy` by hand.
 
-## Întreținere
+## Maintenance
 
-- **Alerte**: cu `slack_webhook_url` completat, Slack primește eșecurile (backup, actualizări) și, o dată pe zi, ce așteaptă o decizie: o repornire sau un disc plin peste 80%. Fără el, aceleași mesaje sunt doar în jurnal: `sudo journalctl -u server-check -u 'server-notify-failure@*'`. Dacă serverul cade cu totul, nu anunță nimeni; pentru asta folosește un monitor extern pe `https://<domeniu>/api/health`.
-- **Repornire**: `sudo systemctl reboot`. Totul pornește singur, în ordinea potrivită.
-- **Restul actualizărilor**: `sudo dnf upgrade`. Caddy și PostgreSQL au versiunile fixate în `group_vars/all.yml`, iar Redis în `deploy/quadlet/weekly-habits-redis.container`.
-- **Jurnale**: `sudo journalctl -u caddy` și `sudo journalctl -u postgres`.
-- **Ceva e refuzat fără motiv vizibil**: `sudo ausearch --input-logs -m avc -ts recent` arată ce a blocat SELinux.
-- **Secrete criptate în `inventory.yml`**: `ansible-vault encrypt_string '<valoare>' --name ghcr_token`, apoi rulează playbook-urile cu `--ask-vault-pass`.
-- **Server ARM**: schimbă `platforms` și `runs-on` la jobul `images` din `.github/workflows/ci.yml`.
+- **Alerts**: with `slack_webhook_url` set, Slack gets the failures (backup, updates) and, once a day, whatever is waiting for a decision: a reboot, or a disk more than 80% full. Without it, the same messages are only in the journal: `sudo journalctl -u server-check -u 'server-notify-failure@*'`. If the whole server goes down, nothing reports it; for that, use an external monitor on `https://<domain>/api/health`.
+- **Reboot**: `sudo systemctl reboot`. Everything starts by itself, in the right order.
+- **Other updates**: `sudo dnf upgrade`. The versions of Caddy and PostgreSQL are pinned in `group_vars/all.yml`, and that of Redis in `deploy/quadlet/weekly-habits-redis.container`.
+- **Logs**: `sudo journalctl -u caddy` and `sudo journalctl -u postgres`.
+- **Something is denied for no visible reason**: `sudo ausearch --input-logs -m avc -ts recent` shows what SELinux blocked.
+- **Encrypted secrets in `inventory.yml`**: `ansible-vault encrypt_string '<value>' --name ghcr_token`, then run the playbooks with `--ask-vault-pass`.
+- **ARM server**: change `platforms` and `runs-on` in the `images` job of `.github/workflows/ci.yml`.
 
-## Note
+## Notes
 
-- Limitele de cereri se aplică pe adresa vizitatorului. `TRUST_PROXY=2` numără cele două proxy-uri din față: Caddy-ul serverului și cel din imaginea web.
-- Fonturile foii A4 vin de la Google Fonts, și în PDF; serverul are nevoie de acces la internet.
+- Rate limits apply per visitor address. `TRUST_PROXY=2` counts the two proxies in front: the server's Caddy and the one in the web image.
+- The fonts of the A4 sheet come from Google Fonts, in the PDF too, so the server needs internet access.

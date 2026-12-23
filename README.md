@@ -1,63 +1,63 @@
 # Weekly Habits
 
-Aplicație pentru formarea deprinderilor (habits) — familii și uz personal.
-Planul complet: [docs/PLAN.md](docs/PLAN.md).
+An app for building habits, for families and personal use.
+The full plan (in Romanian): [docs/PLAN.md](docs/PLAN.md).
 
-## Structură
+## Structure
 
 ```
 apps/
-  api/      NestJS + Prisma (PostgreSQL), BullMQ, PDF cu Chromium
-  web/      React + Vite, PWA; teste de browser în web/e2e
+  api/      NestJS + Prisma (PostgreSQL), BullMQ, PDF with Chromium
+  web/      React + Vite, PWA; browser tests in web/e2e
 packages/
-  shared/   tipuri, scheme Zod și logica de recurență comune
-  print/    foaia A4 săptămânală (browser și PDF)
-ansible/    pregătirea serverului; deploy/ și bin/ops, livrarea
-design/     prototipul calendarului A4 și materiale de referință
+  shared/   shared types, Zod schemas and recurrence logic
+  print/    the weekly A4 sheet (browser and PDF)
+ansible/    server setup; deploy/ and bin/ops handle releases
+design/     the A4 calendar prototype and reference material
 ```
 
-## Cerințe
+## Requirements
 
 - Node.js 22 (`nvm use`)
 - pnpm 10 (`corepack enable`)
 - Docker (PostgreSQL + Redis)
 
-## Pornire
+## Getting started
 
 ```bash
 nvm use && corepack enable
 pnpm install
-pnpm db:up                                    # PostgreSQL (54330) + Redis (63790) în Docker
-cp apps/api/.env.example apps/api/.env        # apoi pune un JWT_ACCESS_SECRET lung
-pnpm --filter @weekly-habits/api vapid        # chei Web Push → VAPID_* în apps/api/.env
-pnpm --filter @weekly-habits/api db:migrate   # aplică migrațiile
-pnpm dev                                      # API pe :3100, web pe :5173
+pnpm db:up                                    # PostgreSQL (54330) + Redis (63790) in Docker
+cp apps/api/.env.example apps/api/.env        # then set a long JWT_ACCESS_SECRET
+pnpm --filter @weekly-habits/api vapid        # Web Push keys → VAPID_* in apps/api/.env
+pnpm --filter @weekly-habits/api db:migrate   # apply the migrations
+pnpm dev                                      # API on :3100, web on :5173
 ```
 
-Deschide http://localhost:5173.
+Open http://localhost:5173.
 
-### Notificări
+### Notifications
 
-- Fără cheile `VAPID_*`, API-ul pornește, dar notificările sunt oprite. Fără `REDIS_URL`, nu se trimit reamintiri programate.
-- La fiecare minut, un job BullMQ verifică ce reamintiri și rezumate sunt datorate în fusul orar al fiecărui utilizator. Pentru fiecare notificare pune în coadă câte un job de trimitere, cu ID unic, ca să nu plece de două ori. Pe un server cu mai multe instanțe, setează `NOTIFICATIONS_SCHEDULER=false` pe instanțele care nu trebuie să programeze nimic.
-- Notificările se pornesc din aplicație: **Setări → Pornește notificările** sau din bannerul de pe „Azi”. Pe iPhone/iPad merg doar după „Adaugă pe ecranul principal” (iOS 16.4+).
-- Notificările push au nevoie de HTTPS sau de `localhost`.
+- Without the `VAPID_*` keys the API starts, but notifications are off. Without `REDIS_URL` no scheduled reminders are sent.
+- Every minute a BullMQ job checks which reminders and summaries are due in each user's time zone. It queues one send job per notification, with a unique ID, so that none is sent twice. When several API instances run, set `NOTIFICATIONS_SCHEDULER=false` on the ones that should not schedule anything.
+- Users turn notifications on in the app: **Settings → Turn on notifications**, or from the banner on "Today". On iPhone and iPad they work only after "Add to Home Screen" (iOS 16.4+).
+- Push notifications need HTTPS or `localhost`.
 
-## Verificări
+## Checks
 
 ```bash
-pnpm turbo run build typecheck lint test      # tot monorepo-ul
-pnpm --filter @weekly-habits/api test:e2e     # teste API pe baza de date <nume>_test
-pnpm --filter @weekly-habits/web test:e2e     # teste în Chrome + accesibilitate, baza <nume>_e2e
+pnpm turbo run build typecheck lint test      # the whole monorepo
+pnpm --filter @weekly-habits/api test:e2e     # API tests on the database <name>_test
+pnpm --filter @weekly-habits/web test:e2e     # Chrome tests + accessibility, database <name>_e2e
 pnpm format:check
 ```
 
-Testele de browser folosesc Google Chrome instalat și pornesc singure API-ul (după `pnpm build`) și aplicația web, pe porturile 3200 și 5273.
+The browser tests use the installed Google Chrome. They start the API (after `pnpm build`) and the web app themselves, on ports 3200 and 5273.
 
-## Lansare
+## Deployment
 
-Vezi [docs/DEPLOY.md](docs/DEPLOY.md): un VPS pregătit cu Ansible, aplicația în Podman, livrată cu `bin/ops`.
+See [docs/DEPLOY.md](docs/DEPLOY.md): one VPS set up with Ansible, with the app running in Podman and deployed with `bin/ops`.
 
-## Stare
+## Status
 
-Vezi [docs/PLAN.md](docs/PLAN.md#stare-implementare).
+See [docs/PLAN.md](docs/PLAN.md#stare-implementare).

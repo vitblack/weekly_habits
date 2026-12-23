@@ -15,7 +15,8 @@ ssh_public_keys:
 ssh_group: ssh-users
 
 # The projects on this server. Each gets a Unix user of its own, which runs its containers
-# with rootless Podman. To add one, see "Alt proiect pe același server" in docs/DEPLOY.md.
+# with rootless Podman. To add one, see "Another project on the same server" in
+# docs/DEPLOY.md.
 #
 #   name      the Unix user, and the directory ~/.config/<name>/ with its env files
 #   database  true: a PostgreSQL role and database called like the project, with _ for -.
