@@ -8,6 +8,9 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   setupApp(app);
   app.enableShutdownHooks();
-  await app.listen(app.get<ConfigService<Env, true>>(ConfigService).get('PORT'));
+  const config = app.get<ConfigService<Env, true>>(ConfigService);
+  const port = config.get('PORT', { infer: true });
+  const host = config.get('HOST', { infer: true });
+  await (host ? app.listen(port, host) : app.listen(port));
 }
 await bootstrap();
