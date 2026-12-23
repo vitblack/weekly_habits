@@ -2,7 +2,7 @@
 
 ## Stare implementare
 
-Actualizat: 17 decembrie 2026.
+Actualizat: 23 decembrie 2026.
 
 | Etapă                                                           | Stare      |
 | --------------------------------------------------------------- | ---------- |
@@ -13,6 +13,7 @@ Actualizat: 17 decembrie 2026.
 | 4. Print A4 (din browser și PDF generat pe server)              | ✅ gata    |
 | 5. Notificări (Web Push, PWA, reamintiri programate)            | ✅ gata    |
 | 6. Finisare și lansare                                          | ✅ gata    |
+| Pregătirea serverului (Ansible, Podman, `docs/DEPLOY.md`)       | ✅ gata    |
 | Beta cu 5–10 familii (pe un server, vezi `docs/DEPLOY.md`)      | ⏳ urmează |
 | Faza 2 — iOS, Faza 3 — Android                                  | ⏳         |
 

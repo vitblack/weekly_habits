@@ -12,6 +12,7 @@ apps/
 packages/
   shared/   tipuri, scheme Zod și logica de recurență comune
   print/    foaia A4 săptămânală (browser și PDF)
+ansible/    pregătirea serverului; deploy/ și bin/ops, livrarea
 design/     prototipul calendarului A4 și materiale de referință
 ```
 
@@ -55,7 +56,7 @@ Testele de browser folosesc Google Chrome instalat și pornesc singure API-ul (d
 
 ## Lansare
 
-Vezi [docs/DEPLOY.md](docs/DEPLOY.md): Docker Compose pe un server, cu HTTPS automat.
+Vezi [docs/DEPLOY.md](docs/DEPLOY.md): un VPS pregătit cu Ansible, aplicația în Podman, livrată cu `bin/ops`.
 
 ## Stare
 
