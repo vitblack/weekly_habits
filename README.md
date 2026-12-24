@@ -43,6 +43,10 @@ Open http://localhost:5173.
 - Users turn notifications on in the app: **Settings → Turn on notifications**, or from the banner on "Today". On iPhone and iPad they work only after "Add to Home Screen" (iOS 16.4+).
 - Push notifications need HTTPS or `localhost`.
 
+### Emails
+
+The password reset emails go through resend.com, with `RESEND_API_KEY` and `MAIL_FROM` in `apps/api/.env`. Without a key, development writes them to the API's log, where the link can be copied from.
+
 ## Checks
 
 ```bash
@@ -52,7 +56,7 @@ pnpm --filter @weekly-habits/web test:e2e     # Chrome tests + accessibility, da
 pnpm format:check
 ```
 
-The browser tests use the installed Google Chrome. They start the API (after `pnpm build`) and the web app themselves, on ports 3200 and 5273.
+The browser tests use the installed Google Chrome. They start the API (after `pnpm build`) and the web app themselves, on ports 3200 and 5273, with a stand-in for Resend on 3210.
 
 ## Deployment
 

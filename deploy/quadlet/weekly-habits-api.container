@@ -16,7 +16,7 @@ Image=localhost/weekly-habits-api:current
 # there. The port is an uncommon one, because the container shares the host's ports with
 # the other projects on the server.
 Network=host
-# DATABASE_URL, JWT_ACCESS_SECRET, REDIS_URL, VAPID_*, WEB_ORIGIN.
+# DATABASE_URL, JWT_ACCESS_SECRET, REDIS_URL, VAPID_*, WEB_ORIGIN, RESEND_API_KEY, MAIL_FROM.
 EnvironmentFile=%h/.config/weekly-habits/database.env
 EnvironmentFile=%h/.config/weekly-habits/secrets.env
 EnvironmentFile=%h/.config/weekly-habits/env

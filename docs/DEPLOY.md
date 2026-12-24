@@ -31,7 +31,7 @@ On your computer you need Ansible (`brew install ansible`) and an SSH key that i
    cp inventory.example.yml inventory.yml   # git ignores it
    ```
 
-   Fill in the server's address, the domain, the contact address and the token. Slack and the backup bucket are optional. If your key is not `~/.ssh/id_ed25519.pub`, change `ssh_public_keys` in `group_vars/all.yml`.
+   Fill in the server's address, the domain, the contact address, the token and the Resend key (see [Emails](#emails)). Slack and the backup bucket are optional. If your key is not `~/.ssh/id_ed25519.pub`, change `ssh_public_keys` in `group_vars/all.yml`.
 
 4. **The server**, still from the `ansible/` directory:
 
@@ -115,6 +115,16 @@ sudo podman exec postgres psql -c 'ALTER DATABASE weekly_habits_restore RENAME T
 sudo podman exec postgres psql -c 'REVOKE ALL ON DATABASE weekly_habits FROM PUBLIC'
 ssh weekly-habits@<server> systemctl --user start weekly-habits-api
 ```
+
+## Emails
+
+The password reset emails go through [resend.com](https://resend.com). Without a key the app runs, but "Forgot your password?" answers that emails cannot be sent.
+
+1. In Resend, add the app's domain and copy the DNS records it shows (DKIM, SPF and MX) to the DNS provider. In Cloudflare they must be "DNS only". Leave click and open tracking off: they would rewrite the reset links.
+2. Once the domain is verified, create an API key with only "Sending access", limited to that domain.
+3. Put it in `resend_api_key` in `inventory.yml` and run `ansible-playbook server.yml`. The API restarts by itself.
+
+The emails come from `no-reply@<domain>`; set `mail_from` to change that. A failed email is in the API's log (`bin/ops logs`): `Password reset email failed`.
 
 ## Another project on the same server
 

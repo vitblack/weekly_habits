@@ -7,9 +7,14 @@
     content: |
       WEB_ORIGIN=https://{{ weekly_habits_domain }}
       VAPID_SUBJECT=mailto:{{ contact_email }}
+      {% if resend_api_key | default('', true) %}
+      RESEND_API_KEY={{ resend_api_key }}
+      MAIL_FROM={{ mail_from | default('Deprinderi <no-reply@' ~ weekly_habits_domain ~ '>', true) }}
+      {% endif %}
     owner: weekly-habits
     group: weekly-habits
     mode: '0600'
+  no_log: true
   notify: Restart the API
 
 # Made on the server, so they never pass through this machine or the repository.

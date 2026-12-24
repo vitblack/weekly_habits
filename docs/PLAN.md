@@ -2,20 +2,22 @@
 
 ## Stare implementare
 
-Actualizat: 23 decembrie 2026.
+Actualizat: 24 decembrie 2026.
 
-| Etapă                                                           | Stare      |
-| --------------------------------------------------------------- | ---------- |
-| 0. Fundație (monorepo, CI, DB, design tokens)                   | ✅ gata    |
-| 1. Autentificare și conturi (părinte, personal, copii cu PIN)   | ✅ gata    |
-| 2. Deprinderi (CRUD, frecvențe, data de început, șabloane)      | ✅ gata    |
-| 3. Urmărire (Azi, Săptămâna, bifare un click, „formată”, serii) | ✅ gata    |
-| 4. Print A4 (din browser și PDF generat pe server)              | ✅ gata    |
-| 5. Notificări (Web Push, PWA, reamintiri programate)            | ✅ gata    |
-| 6. Finisare și lansare                                          | ✅ gata    |
-| Pregătirea serverului (Ansible, Podman, `docs/DEPLOY.md`)       | ✅ gata    |
-| Beta cu 5–10 familii (pe un server, vezi `docs/DEPLOY.md`)      | ⏳ urmează |
-| Faza 2 — iOS, Faza 3 — Android                                  | ⏳         |
+| Etapă                                                           | Stare       |
+| --------------------------------------------------------------- | ----------- |
+| 0. Fundație (monorepo, CI, DB, design tokens)                   | ✅ gata     |
+| 1. Autentificare și conturi (părinte, personal, copii cu PIN)   | ✅ gata     |
+| 2. Deprinderi (CRUD, frecvențe, data de început, șabloane)      | ✅ gata     |
+| 3. Urmărire (Azi, Săptămâna, bifare un click, „formată”, serii) | ✅ gata     |
+| 4. Print A4 (din browser și PDF generat pe server)              | ✅ gata     |
+| 5. Notificări (Web Push, PWA, reamintiri programate)            | ✅ gata     |
+| 6. Finisare și lansare                                          | ✅ gata     |
+| Pregătirea serverului (Ansible, Podman, `docs/DEPLOY.md`)       | ✅ gata     |
+| Aplicația e live pe server                                      | ✅ gata     |
+| Resetarea parolei prin email (Resend)                           | 🔧 în lucru |
+| Beta cu 5–10 familii (pe un server, vezi `docs/DEPLOY.md`)      | ⏳ urmează  |
+| Faza 2 — iOS, Faza 3 — Android                                  | ⏳          |
 
 Abateri de la planul inițial:
 
@@ -34,6 +36,7 @@ Abateri de la planul inițial:
   - Securitate: PIN-ul copilului se blochează 15 minute după 5 încercări greșite; parola se poate schimba (deconectează celelalte dispozitive); antete de securitate (helmet).
   - GDPR: export JSON al tuturor datelor și ștergerea contului (ultimul părinte șterge și profilurile copiilor).
   - Accesibilitate: fiecare ecran trece verificarea automată WCAG 2.1 AA (axe-core) în testele de browser.
+  - Parola uitată se resetează cu un link trimis prin email, valabil o oră și o singură dată. Nu era în planul inițial. Codul e gata; mai trebuie domeniul verificat în Resend și cheia pe server.
   - Nu s-a făcut încă: tema întunecată și folosirea offline.
 
 Aplicație pentru formarea deprinderilor (habits), pentru familii și pentru uz personal.

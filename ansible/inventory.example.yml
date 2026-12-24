@@ -15,6 +15,12 @@ all:
     ghcr_username: vitblack
     ghcr_token: ''
 
+    # A key from resend.com with only the "Sending access" permission, for the password reset
+    # emails. Without it nobody can reset a forgotten password. The domain must be verified
+    # in Resend; the sender is no-reply@<weekly_habits_domain>, unless mail_from is set.
+    resend_api_key: ''
+    # mail_from: Deprinderi <no-reply@example.org>
+
     # Optional: an incoming webhook of a Slack app. Without it the alerts are only in the
     # server's journal.
     slack_webhook_url: ''
