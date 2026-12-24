@@ -73,6 +73,18 @@ export const changePasswordSchema = z
   });
 export type ChangePasswordInput = z.input<typeof changePasswordSchema>;
 
+export const forgotPasswordSchema = z.object({
+  email: z.email(V.email).toLowerCase(),
+});
+export type ForgotPasswordInput = z.input<typeof forgotPasswordSchema>;
+
+/** The token comes from the link in the email. */
+export const resetPasswordSchema = z.object({
+  token: z.string().min(1).max(200),
+  newPassword: passwordSchema,
+});
+export type ResetPasswordInput = z.input<typeof resetPasswordSchema>;
+
 /** Deleting an account is confirmed with its password. */
 export const deleteAccountSchema = z.object({
   password: z.string().min(1, V.confirmWithPassword),

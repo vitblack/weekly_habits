@@ -3,14 +3,18 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AppModule } from '../../src/app.module.js';
 import { setupApp } from '../../src/app.setup.js';
+import { MailSender } from '../../src/mail/mail-sender.js';
 import { PushSender } from '../../src/notifications/push-sender.js';
 import { PrismaService } from '../../src/prisma/prisma.service.js';
+import { FakeMailSender } from './fake-mail-sender.js';
 import { FakePushSender } from './fake-push-sender.js';
 
 export async function createTestApp(): Promise<INestApplication> {
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(PushSender)
     .useValue(new FakePushSender())
+    .overrideProvider(MailSender)
+    .useValue(new FakeMailSender())
     .compile();
   const app = moduleRef.createNestApplication();
   setupApp(app);
@@ -22,7 +26,7 @@ export async function createTestApp(): Promise<INestApplication> {
 export async function resetDb(app: INestApplication): Promise<void> {
   const prisma = app.get(PrismaService);
   await prisma.$executeRawUnsafe(
-    'TRUNCATE "PushSubscription", "HabitLog", "HabitReminder", "HabitAssignee", "Habit", "RefreshToken", "FamilyMember", "Family", "User" CASCADE',
+    'TRUNCATE "PushSubscription", "HabitLog", "HabitReminder", "HabitAssignee", "Habit", "PasswordResetToken", "RefreshToken", "FamilyMember", "Family", "User" CASCADE',
   );
 }
 
@@ -55,4 +59,8 @@ export async function registerAdult(
 
 export function fakePush(app: INestApplication): FakePushSender {
   return app.get(PushSender) as FakePushSender;
+}
+
+export function fakeMail(app: INestApplication): FakeMailSender {
+  return app.get(MailSender) as FakeMailSender;
 }

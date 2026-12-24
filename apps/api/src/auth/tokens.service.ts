@@ -5,9 +5,10 @@ import { JwtService } from '@nestjs/jwt';
 import type { UserKind } from '@weekly-habits/shared';
 import type { AuthUser } from '../common/auth-user.js';
 import type { Env } from '../config/env.js';
+import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
-const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
+export const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
 
 interface AccessPayload {
   sub: string;
@@ -79,8 +80,8 @@ export class TokensService {
     });
   }
 
-  async revokeAllFor(userId: string): Promise<void> {
-    await this.prisma.refreshToken.updateMany({
+  async revokeAllFor(userId: string, db: Prisma.TransactionClient = this.prisma): Promise<void> {
+    await db.refreshToken.updateMany({
       where: { userId, revokedAt: null },
       data: { revokedAt: new Date() },
     });

@@ -4,7 +4,7 @@ import type { Locale } from '@weekly-habits/shared';
 const roCount = (n: number, many: string) =>
   `${n} ${n % 100 === 0 || n % 100 >= 20 ? 'de ' : ''}${many}`;
 
-/** Texts the server writes itself: notifications and default names. */
+/** Texts the server writes itself: notifications, emails and default names. */
 const MESSAGES = {
   ro: {
     familyName: (name: string) => `Familia ${name}`,
@@ -22,6 +22,13 @@ const MESSAGES = {
     allDone: 'gata tot',
     testTitle: 'Notificările funcționează',
     testBody: 'Așa vor arăta reamintirile pentru deprinderi.',
+    resetSubject: 'Alege o parolă nouă',
+    resetIntro:
+      'Am primit o cerere de resetare a parolei pentru contul tău din Deprinderi. Alege o parolă nouă de aici:',
+    resetButton: 'Alege parola nouă',
+    resetExpiry: 'Linkul e valabil o oră și poate fi folosit o singură dată.',
+    resetIgnore: 'Dacă nu ai cerut tu resetarea, ignoră acest email. Parola ta rămâne aceeași.',
+    resetFallback: 'Dacă butonul nu merge, copiază acest link în browser:',
   },
   en: {
     familyName: (name: string) => `${name}'s family`,
@@ -39,6 +46,13 @@ const MESSAGES = {
     allDone: 'all done',
     testTitle: 'Notifications work',
     testBody: 'This is how habit reminders will look.',
+    resetSubject: 'Choose a new password',
+    resetIntro:
+      'We received a request to reset the password of your Deprinderi account. Choose a new password here:',
+    resetButton: 'Choose a new password',
+    resetExpiry: 'The link works for one hour and can be used once.',
+    resetIgnore: 'If you did not ask for this, ignore this email. Your password stays the same.',
+    resetFallback: 'If the button does not work, copy this link into your browser:',
   },
 } satisfies Record<Locale, unknown>;
 

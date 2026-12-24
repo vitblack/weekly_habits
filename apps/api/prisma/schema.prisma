@@ -74,6 +74,7 @@ model User {
 
   membership        FamilyMember?
   refreshTokens     RefreshToken[]
+  passwordResets    PasswordResetToken[]
   habitsCreated     Habit[]            @relation("HabitCreator")
   assignments       HabitAssignee[]
   logs              HabitLog[]         @relation("LogUser")
@@ -112,6 +113,20 @@ model RefreshToken {
   expiresAt DateTime
   revokedAt DateTime?
   createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/// A link to choose a new password, sent by email. Deleted when used.
+model PasswordResetToken {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  userId    String   @db.Uuid
+  /// SHA-256 of the token; the token itself is only in the email.
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 

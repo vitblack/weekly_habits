@@ -170,7 +170,11 @@ export class AuthService {
       throw new BadRequestException('WRONG_PASSWORD');
     await this.prisma.user.update({
       where: { id: user.id },
-      data: { passwordHash: await hashSecret(input.newPassword) },
+      data: {
+        passwordHash: await hashSecret(input.newPassword),
+        // Reset links sent before this change must not undo it.
+        passwordResets: { deleteMany: {} },
+      },
     });
     await this.tokens.revokeAllFor(user.id);
     return this.startSession(user);
