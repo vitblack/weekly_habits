@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-const envSchema = z.object({
+const envFields = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(3100),
   /**
@@ -48,6 +48,20 @@ const envSchema = z.object({
     .string()
     .regex(/^(mailto:|https:)/)
     .default('mailto:admin@example.com'),
+  /**
+   * Resend key for emails (password reset). Without it development writes the emails to the
+   * log, and production cannot send any.
+   */
+  RESEND_API_KEY: z.string().min(1).optional(),
+  /** Changed only by the browser tests, which receive the emails themselves. */
+  RESEND_API_URL: z.url().default('https://api.resend.com'),
+  /** Sender, on a domain verified in Resend: `Name <address>`. */
+  MAIL_FROM: z.string().min(1).optional(),
+});
+
+const envSchema = envFields.refine((env) => !env.RESEND_API_KEY || env.MAIL_FROM, {
+  path: ['MAIL_FROM'],
+  message: 'MAIL_FROM is required with RESEND_API_KEY',
 });
 
 export type Env = z.infer<typeof envSchema>;
