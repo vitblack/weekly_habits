@@ -3,8 +3,10 @@ import { createBrowserRouter, Navigate, Outlet } from 'react-router';
 import { useSession } from '@/auth/session';
 import { AppLayout } from '@/layouts/app-layout';
 import { ChildLoginPage } from '@/pages/auth/child-login-page';
+import { ForgotPasswordPage } from '@/pages/auth/forgot-password-page';
 import { LoginPage } from '@/pages/auth/login-page';
 import { RegisterPage } from '@/pages/auth/register-page';
+import { ResetPasswordPage } from '@/pages/auth/reset-password-page';
 import { FamilyPage } from '@/pages/family/family-page';
 import { SettingsPage } from '@/pages/settings/settings-page';
 import { StatsPage } from '@/pages/stats/stats-page';
@@ -36,6 +38,12 @@ function GuestOnly() {
   return <Outlet />;
 }
 
+/** For signed-in and signed-out visitors alike. */
+function AnySession() {
+  const { state } = useSession();
+  return state.status === 'loading' ? <Splash /> : <Outlet />;
+}
+
 function RequireSession({ bare = false }: { bare?: boolean }) {
   const { state } = useSession();
   if (state.status === 'loading') return <Splash />;
@@ -50,7 +58,13 @@ export const router = createBrowserRouter([
       { path: '/login', element: <LoginPage /> },
       { path: '/register', element: <RegisterPage /> },
       { path: '/child', element: <ChildLoginPage /> },
+      { path: '/forgot-password', element: <ForgotPasswordPage /> },
     ],
+  },
+  {
+    // The emailed link may open on a device where someone is still signed in.
+    element: <AnySession />,
+    children: [{ path: '/reset-password', element: <ResetPasswordPage /> }],
   },
   {
     element: <RequireSession />,

@@ -5,6 +5,7 @@ import type {
   LoginInput,
   MeDto,
   RegisterInput,
+  ResetPasswordInput,
 } from '@weekly-habits/shared';
 import {
   createContext,
@@ -27,6 +28,8 @@ interface SessionContextValue {
   login(input: LoginInput): Promise<void>;
   register(input: RegisterInput): Promise<void>;
   childLogin(input: ChildLoginInput): Promise<void>;
+  /** Sets a new password from an emailed link and signs in, whoever was signed in before. */
+  resetPassword(input: ResetPasswordInput): Promise<void>;
   logout(): Promise<void>;
   /** Replaces the cached MeDto after a change (family, children, profile). */
   setMe(me: MeDto): void;
@@ -85,6 +88,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
             anonymous: true,
           }),
         ),
+      resetPassword: async (input) => {
+        const session = await api<AuthResponse>('/auth/password/reset', {
+          method: 'POST',
+          body: input,
+          anonymous: true,
+        });
+        queryClient.clear();
+        start(session);
+      },
       logout: async () => {
         // The next person to sign in on this device should not get these notifications.
         await disablePush();
@@ -96,7 +108,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setLocale(me.user.locale);
       },
     }),
-    [state, start, end, setLocale],
+    [state, start, end, setLocale, queryClient],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

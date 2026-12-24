@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addChild, signUp } from './helpers';
+import { addChild, resetLink, signUp } from './helpers';
 
 test('a parent registers, signs out and signs back in', async ({ page }) => {
   await page.goto('/register');
@@ -54,4 +54,45 @@ test('the interface switches to English', async ({ page }) => {
   await expect(page.getByText('Invalid email.')).toBeVisible();
   await page.getByRole('button', { name: /Română/ }).click();
   await expect(page.getByRole('heading', { name: 'Bine ai revenit' })).toBeVisible();
+});
+
+test('a parent who forgot the password chooses a new one from the email', async ({
+  page,
+  browser,
+}) => {
+  const { email } = await signUp(page);
+
+  const guestContext = await browser.newContext();
+  const guest = await guestContext.newPage();
+  await guest.goto('/login');
+  await guest.getByRole('link', { name: 'Ai uitat parola?' }).click();
+  // The sign-in page has an email field too, so wait for the next page.
+  await expect(guest.getByRole('heading', { name: 'Resetează parola' })).toBeVisible();
+  await guest.getByLabel('Email').fill(email);
+  await guest.getByRole('button', { name: 'Trimite linkul' }).click();
+  await expect(guest.getByRole('heading', { name: 'Verifică-ți emailul' })).toBeVisible();
+  await guestContext.close();
+
+  // The link opens on the device where the parent is still signed in.
+  const link = await resetLink(page.request, email);
+  await page.goto(link);
+  await page.getByLabel('Parola nouă').fill('scurt');
+  await page.getByRole('button', { name: 'Salvează parola' }).click();
+  await expect(page.getByText('Parola are cel puțin 8 caractere.')).toBeVisible();
+  await page.getByLabel('Parola nouă').fill('parola-noua-1');
+  await page.getByRole('button', { name: 'Salvează parola' }).click();
+  await expect(page.getByRole('heading', { name: 'Azi' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Ieși din cont' }).click();
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Parolă').fill('parola-noua-1');
+  await page.getByRole('button', { name: 'Intră', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Azi' })).toBeVisible();
+
+  // The same link a second time.
+  await page.goto('about:blank');
+  await page.goto(link);
+  await page.getByLabel('Parola nouă').fill('parola-noua-2');
+  await page.getByRole('button', { name: 'Salvează parola' }).click();
+  await expect(page.getByRole('heading', { name: 'Linkul nu mai e valabil' })).toBeVisible();
 });

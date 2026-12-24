@@ -13,7 +13,14 @@ async function expectAccessible(page: Page, name: string) {
   expect.soft(problems, `${name}: ${problems.join('\n')}`).toEqual([]);
 }
 
-for (const path of ['/login', '/register', '/child']) {
+for (const path of [
+  '/login',
+  '/register',
+  '/child',
+  '/forgot-password',
+  '/reset-password',
+  '/reset-password#token=x',
+]) {
   test(`${path} before sign-in`, async ({ page }) => {
     await page.goto(path);
     await page.getByRole('heading', { level: 1 }).waitFor();

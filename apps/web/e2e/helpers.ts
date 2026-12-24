@@ -1,4 +1,4 @@
-import type { APIRequestContext, Page } from '@playwright/test';
+import { expect, type APIRequestContext, type Page } from '@playwright/test';
 
 let counter = 0;
 
@@ -69,4 +69,18 @@ export async function addHabit(
   });
   if (!res.ok()) throw new Error(`habit failed: ${res.status()}`);
   return (await res.json()) as { id: string };
+}
+
+/** The newest link for a new password that was emailed to an address. */
+export async function resetLink(request: APIRequestContext, email: string): Promise<string> {
+  let text = '';
+  await expect
+    .poll(async () => {
+      const res = await request.get(`${process.env.E2E_MAIL_URL}/emails`);
+      const emails = (await res.json()) as { to: string[]; text: string }[];
+      text = emails.findLast((mail) => mail.to.includes(email))?.text ?? '';
+      return text;
+    })
+    .toContain('/reset-password#token=');
+  return /http\S+/.exec(text)![0];
 }

@@ -3,7 +3,7 @@ import { defineConfig } from '@playwright/test';
 
 /**
  * Browser tests against a real API and database. They start their own servers on other
- * ports (API 3200, web 5273) and use their own database, <name>_e2e, so they never touch
+ * ports (API 3200, web 5273, a stand-in for Resend 3210) and use their own database, <name>_e2e, so they never touch
  * the development data or the dev servers.
  */
 const apiEnv = new URL('../api/.env', import.meta.url).pathname;
@@ -17,7 +17,11 @@ process.env.DATABASE_URL_E2E = databaseUrl;
 
 const API_PORT = 3200;
 const WEB_PORT = 5273;
+const MAIL_PORT = 3210;
 const webOrigin = `http://localhost:${WEB_PORT}`;
+const mailUrl = `http://localhost:${MAIL_PORT}`;
+// Read by e2e/helpers.ts.
+process.env.E2E_MAIL_URL = mailUrl;
 
 export default defineConfig({
   testDir: './e2e',
@@ -44,6 +48,13 @@ export default defineConfig({
   ],
   webServer: [
     {
+      // Stands in for Resend, so the tests can open the links that the API emails.
+      command: 'node e2e/fake-resend.mjs',
+      url: `${mailUrl}/emails`,
+      reuseExistingServer: false,
+      env: { PORT: String(MAIL_PORT) },
+    },
+    {
       command: 'node dist/main.js',
       cwd: '../api',
       url: `http://localhost:${API_PORT}/api/health`,
@@ -54,6 +65,9 @@ export default defineConfig({
         WEB_ORIGIN: webOrigin,
         // Turns off rate limits and the notification scheduler.
         NODE_ENV: 'test',
+        RESEND_API_KEY: 'e2e',
+        RESEND_API_URL: mailUrl,
+        MAIL_FROM: 'Deprinderi <no-reply@example.com>',
         JWT_ACCESS_SECRET:
           process.env.JWT_ACCESS_SECRET ?? 'e2e-only-secret-that-is-long-enough-for-validation',
       },

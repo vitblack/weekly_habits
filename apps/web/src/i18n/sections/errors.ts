@@ -6,6 +6,7 @@ export const errors = section({
       EMAIL_TAKEN: 'Există deja un cont cu acest email.',
       INVALID_CREDENTIALS: 'Email sau parolă greșită.',
       PDF_UNAVAILABLE: 'PDF-ul nu poate fi generat acum. Folosește butonul Printează.',
+      EMAIL_UNAVAILABLE: 'Nu putem trimite emailuri acum. Încearcă mai târziu.',
       WRONG_PASSWORD: 'Parola actuală nu este corectă.',
       INVALID_PIN: 'PIN greșit. Mai încearcă o dată.',
       PIN_LOCKED:
@@ -26,6 +27,7 @@ export const errors = section({
       EMAIL_TAKEN: 'There is already an account with this email.',
       INVALID_CREDENTIALS: 'Wrong email or password.',
       PDF_UNAVAILABLE: 'The PDF cannot be made right now. Use the Print button.',
+      EMAIL_UNAVAILABLE: 'We cannot send emails right now. Try again later.',
       WRONG_PASSWORD: 'Your current password is not right.',
       INVALID_PIN: 'Wrong PIN. Try again.',
       PIN_LOCKED: 'Too many wrong tries. Try again in 15 minutes or ask a parent for a new PIN.',

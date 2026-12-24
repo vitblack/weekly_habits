@@ -54,9 +54,15 @@ export function LoginPage() {
         <Button type="submit" size="lg" loading={formState.isSubmitting} className="mt-2">
           {t.auth.signIn}
         </Button>
+        <Link
+          to="/forgot-password"
+          className="flex min-h-11 items-center self-center px-3 font-bold text-brand-500 hover:underline"
+        >
+          {t.auth.forgotPassword}
+        </Link>
       </form>
 
-      <div className="my-6 flex items-center gap-3 text-sm text-ink-muted">
+      <div className="mt-2 mb-6 flex items-center gap-3 text-sm text-ink-muted">
         <span className="h-px flex-1 bg-line" /> {t.common.or}{' '}
         <span className="h-px flex-1 bg-line" />
       </div>
