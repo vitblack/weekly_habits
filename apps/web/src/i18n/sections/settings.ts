@@ -34,6 +34,11 @@ export const settings = section({
     downloadFirst: 'Dacă vrei o copie, descarc-o înainte.',
     confirmPassword: 'Parola, ca să confirmi',
     deleteForever: 'Șterge definitiv',
+    feedback: 'Părerea ta',
+    feedbackBody: 'Ce îți place, ce te încurcă, ce lipsește? Citim fiecare mesaj.',
+    feedbackButton: 'Trimite o părere',
+    feedbackSubject: 'Părere despre Deprinderi',
+    feedbackFallback: 'Nu se deschide emailul? Scrie-ne la',
   },
   en: {
     title: 'Settings',
@@ -68,5 +73,11 @@ export const settings = section({
     downloadFirst: 'If you want a copy, download it first.',
     confirmPassword: 'Your password, to confirm',
     deleteForever: 'Delete for good',
+    feedback: 'Your feedback',
+    feedbackBody:
+      'What do you like, what gets in your way, what is missing? We read every message.',
+    feedbackButton: 'Send feedback',
+    feedbackSubject: 'Feedback about Deprinderi',
+    feedbackFallback: 'Email does not open? Write to us at',
   },
 });

@@ -119,3 +119,27 @@ test('reading the policy while signing up keeps the form', async ({ page }) => {
   ).toBeVisible();
   await expect(page.getByLabel('Numele tău')).toHaveValue('Ana');
 });
+
+test('a parent can send feedback from the settings, a child cannot', async ({ page, browser }) => {
+  const parent = await signUp(page);
+  const alex = await addChild(page.request, parent.token, 'Alex', '1234');
+  await page.goto('/settings');
+  await expect(page.getByRole('link', { name: 'Trimite o părere' })).toHaveAttribute(
+    'href',
+    /^mailto:contact@bordeianu\.md\?subject=/,
+  );
+  await page.getByRole('link', { name: 'Politica de confidențialitate' }).click();
+  await expect(page.getByRole('heading', { name: 'Politica de confidențialitate' })).toBeVisible();
+  await page.getByRole('link', { name: 'Înapoi la aplicație' }).click();
+  await expect(page.getByRole('heading', { name: 'Azi' })).toBeVisible();
+
+  const childContext = await browser.newContext();
+  await childContext.request.post('/api/auth/child/login', {
+    data: { familyCode: parent.familyCode, childId: alex.id, pin: '1234' },
+  });
+  const child = await childContext.newPage();
+  await child.goto('/settings');
+  await expect(child.getByRole('heading', { name: 'Setări' })).toBeVisible();
+  await expect(child.getByRole('link', { name: 'Trimite o părere' })).toHaveCount(0);
+  await childContext.close();
+});

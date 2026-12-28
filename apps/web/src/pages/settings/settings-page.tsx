@@ -12,6 +12,7 @@ import { api } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { usePushDevice } from '@/notifications/use-push-device';
 import { CardTitle } from './card-title';
+import { FeedbackCard } from './feedback-card';
 import { PasswordCard } from './password-card';
 import { PrivacyCard } from './privacy-card';
 import { ProfileCard } from './profile-card';
@@ -26,6 +27,7 @@ export function SettingsPage() {
       <ProfileCard />
       <DeviceCard />
       <PreferencesCard />
+      {me.user.kind === 'ADULT' && <FeedbackCard />}
       {me.user.kind === 'ADULT' && <PasswordCard />}
       {me.user.kind === 'ADULT' && <PrivacyCard />}
     </section>
