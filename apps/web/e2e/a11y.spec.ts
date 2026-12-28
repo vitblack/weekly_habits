@@ -22,6 +22,7 @@ for (const path of [
   '/reset-password#token=x',
   '/join#token=x',
   '/privacy',
+  '/guide',
 ]) {
   test(`${path} before sign-in`, async ({ page }) => {
     await page.goto(path);

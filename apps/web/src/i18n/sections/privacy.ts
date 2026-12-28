@@ -11,7 +11,6 @@ export const privacy = section({
     registerNotice: 'Creând contul, confirmi că ai citit',
     childNotice:
       'Adăugând profilul, confirmi că ești părintele sau tutorele copilului și ești de acord să îi păstrăm datele, așa cum scrie în',
-    back: 'Înapoi la aplicație',
     title: 'Politica de confidențialitate',
     updated: 'Actualizată la 28 decembrie 2026',
     intro:
@@ -119,7 +118,6 @@ export const privacy = section({
     registerNotice: 'By creating the account, you confirm that you have read the',
     childNotice:
       "By adding the profile, you confirm that you are the child's parent or guardian and agree that we keep their data as described in the",
-    back: 'Back to the app',
     title: 'Privacy policy',
     updated: 'Updated on 28 December 2026',
     intro:

@@ -4,6 +4,7 @@ import { common } from './sections/common';
 import { dates } from './sections/dates';
 import { errors } from './sections/errors';
 import { family } from './sections/family';
+import { guide } from './sections/guide';
 import { habitForm } from './sections/habit-form';
 import { habits } from './sections/habits';
 import { nav } from './sections/nav';
@@ -23,6 +24,7 @@ const sections = {
   dates,
   errors,
   family,
+  guide,
   habitForm,
   habits,
   nav,

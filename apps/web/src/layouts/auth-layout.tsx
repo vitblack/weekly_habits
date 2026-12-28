@@ -29,12 +29,14 @@ export function AuthLayout({
         <div className="mt-6">{children}</div>
       </Card>
       {footer && <div className="mt-6 text-center text-ink-soft">{footer}</div>}
-      <Link
-        to="/privacy"
-        className="mt-2 flex min-h-11 items-center px-3 text-sm text-ink-muted hover:underline"
-      >
-        {t.privacy.link}
-      </Link>
+      <nav className="mt-2 flex text-sm text-ink-muted">
+        <Link to="/guide" className="flex min-h-11 items-center px-3 hover:underline">
+          {t.guide.link}
+        </Link>
+        <Link to="/privacy" className="flex min-h-11 items-center px-3 hover:underline">
+          {t.privacy.link}
+        </Link>
+      </nav>
     </main>
   );
 }

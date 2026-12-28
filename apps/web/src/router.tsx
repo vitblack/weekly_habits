@@ -11,6 +11,7 @@ import { FamilyPage } from '@/pages/family/family-page';
 import { JoinPage } from '@/pages/family/join-page';
 import { SettingsPage } from '@/pages/settings/settings-page';
 import { StatsPage } from '@/pages/stats/stats-page';
+import { GuidePage } from '@/pages/guide/guide-page';
 import { HabitEditorPage } from '@/pages/habits/habit-editor-page';
 import { useT } from '@/i18n';
 import { inviteToken, joinPath } from '@/lib/invite';
@@ -95,7 +96,8 @@ export const router = createBrowserRouter([
     element: <RequireSession bare />,
     children: [{ path: '/print', element: <PrintPage /> }],
   },
-  // Open to everyone, whatever the session: it does not even wait for it.
+  // Open to everyone, whatever the session: they do not even wait for it.
   { path: '/privacy', element: <PrivacyPage /> },
+  { path: '/guide', element: <GuidePage /> },
   { path: '*', element: <Navigate to="/today" replace /> },
 ]);

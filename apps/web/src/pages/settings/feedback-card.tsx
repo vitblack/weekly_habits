@@ -1,4 +1,5 @@
 import { Mail, MessageCircleHeart } from 'lucide-react';
+import { Link } from 'react-router';
 import { Card } from '@/components/ui/card';
 import { useT } from '@/i18n';
 import { CONTACT_EMAIL } from '@/lib/contact';
@@ -6,7 +7,8 @@ import { CardTitle } from './card-title';
 
 /** Opens an email to whoever runs the app. Adults only: we ask no child to write to us. */
 export function FeedbackCard() {
-  const st = useT().settings;
+  const t = useT();
+  const st = t.settings;
   return (
     <Card className="flex flex-col gap-4 p-6">
       <CardTitle icon={<MessageCircleHeart className="size-5" aria-hidden />}>
@@ -23,6 +25,12 @@ export function FeedbackCard() {
       <p className="text-sm text-ink-muted">
         {st.feedbackFallback} <span className="font-bold select-all">{CONTACT_EMAIL}</span>
       </p>
+      <Link
+        to="/guide"
+        className="flex min-h-11 items-center self-start font-bold text-brand-500 hover:underline"
+      >
+        {t.guide.title}
+      </Link>
     </Card>
   );
 }

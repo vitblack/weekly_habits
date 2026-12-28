@@ -143,3 +143,15 @@ test('a parent can send feedback from the settings, a child cannot', async ({ pa
   await expect(child.getByRole('link', { name: 'Trimite o părere' })).toHaveCount(0);
   await childContext.close();
 });
+
+test('the guide opens without an account and leads to one', async ({ page }) => {
+  await page.goto('/guide');
+  await expect(page.getByRole('heading', { name: 'Ghid pentru familii' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2 })).toHaveCount(9);
+  await page.getByRole('button', { name: /English/ }).click();
+  await expect(page.getByRole('heading', { name: 'Guide for families' })).toBeVisible();
+  await page.getByRole('link', { name: 'Create an account' }).click();
+  await expect(page).toHaveURL(/\/register$/);
+  await page.getByRole('link', { name: 'Guide' }).click();
+  await expect(page.getByRole('heading', { name: 'Guide for families' })).toBeVisible();
+});
