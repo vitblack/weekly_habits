@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { addChild, resetLink, signUp } from './helpers';
+import { addChild, resetLink, signUp, uniqueEmail } from './helpers';
 
 test('a parent registers, signs out and signs back in', async ({ page }) => {
   await page.goto('/register');
   await page.getByLabel('Numele tău').fill('Ana');
-  const email = `e2e-ui-${Date.now()}@example.com`;
+  const email = uniqueEmail();
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Parolă').fill('parola-sigura');
   await page.getByRole('button', { name: 'Creează contul' }).click();

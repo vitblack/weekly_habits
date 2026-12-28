@@ -2,6 +2,9 @@ import { expect, type APIRequestContext, type Page } from '@playwright/test';
 
 let counter = 0;
 
+/** An address no other test uses, even one that runs at the same moment in another worker. */
+export const uniqueEmail = () => `e2e-${Date.now()}-${process.pid}-${++counter}@example.com`;
+
 export interface Account {
   email: string;
   password: string;
@@ -15,8 +18,7 @@ export async function signUp(
   page: Page,
   options: { name?: string; accountType?: 'FAMILY' | 'PERSONAL'; locale?: 'ro' | 'en' } = {},
 ): Promise<Account> {
-  counter++;
-  const email = `e2e-${Date.now()}-${counter}@example.com`;
+  const email = uniqueEmail();
   const password = 'parola-sigura';
   const res = await page.request.post('/api/auth/register', {
     data: {
