@@ -53,6 +53,8 @@ export const privacy = section({
             'Emailul: pentru conectare, pentru resetarea parolei și pentru anunțuri importante despre cont. Nu trimitem publicitate.',
           security:
             'Datele tehnice: ca să protejăm conturile, un interes legitim al nostru și al tău.',
+          usage:
+            'Totaluri fără nume, de exemplu câte familii mai bifează după o lună: ca să vedem dacă aplicația e de folos, un interes legitim al nostru.',
         },
       },
       recipients: {
@@ -160,6 +162,8 @@ export const privacy = section({
             'Your email: to sign in, to reset your password and for important news about your account. We send no advertising.',
           security:
             'Technical data: to protect the accounts, a legitimate interest of ours and yours.',
+          usage:
+            'Totals without names, such as how many families still check habits after a month: to see whether the app is useful, a legitimate interest of ours.',
         },
       },
       recipients: {
