@@ -10,6 +10,9 @@ export type UserKind = (typeof USER_KINDS)[number];
 export const FAMILY_ROLES = ['OWNER', 'PARENT', 'CHILD'] as const;
 export type FamilyRole = (typeof FAMILY_ROLES)[number];
 
+/** The adults of a family: its owner and the parent they invited. */
+export const MAX_PARENTS = 2;
+
 /** FAMILY: a parent account that manages children. PERSONAL: habits for oneself only. */
 export const ACCOUNT_TYPES = ['FAMILY', 'PERSONAL'] as const;
 export type AccountType = (typeof ACCOUNT_TYPES)[number];
@@ -84,6 +87,10 @@ export const resetPasswordSchema = z.object({
   newPassword: passwordSchema,
 });
 export type ResetPasswordInput = z.input<typeof resetPasswordSchema>;
+
+/** The token comes from the link that a parent shares with the other one. */
+export const familyInviteTokenSchema = z.object({ token: z.string().min(1).max(200) });
+export type FamilyInviteTokenInput = z.input<typeof familyInviteTokenSchema>;
 
 /** Deleting an account is confirmed with its password. */
 export const deleteAccountSchema = z.object({

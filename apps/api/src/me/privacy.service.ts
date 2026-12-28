@@ -1,6 +1,7 @@
 import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
 import type { AuthUser } from '../common/auth-user.js';
 import { verifySecret } from '../auth/password.js';
+import { handOverFamily } from '../family/hand-over.js';
 import { habitInclude, toHabitDto } from '../habits/habit.mapper.js';
 import { fromDbDate } from '../prisma/local-date.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -106,31 +107,10 @@ export class PrivacyService {
 
     await this.prisma.$transaction(async (tx) => {
       const family = user.membership?.family;
-      if (family) {
-        const otherParents = family.members
-          .filter((m) => m.userId !== user.id && (m.role === 'OWNER' || m.role === 'PARENT'))
-          .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
-        const heir = otherParents[0];
-        if (heir) {
-          if (user.membership?.role === 'OWNER' && heir.role !== 'OWNER') {
-            await tx.familyMember.update({
-              where: { familyId_userId: { familyId: family.id, userId: heir.userId } },
-              data: { role: 'OWNER' },
-            });
-          }
-          await tx.habit.updateMany({
-            where: { createdById: user.id, assignees: { some: { userId: { not: user.id } } } },
-            data: { createdById: heir.userId },
-          });
-          await tx.habitLog.updateMany({
-            where: { loggedById: user.id, userId: { not: user.id } },
-            data: { loggedById: heir.userId },
-          });
-        } else {
-          const children = family.members.filter((m) => m.role === 'CHILD').map((m) => m.userId);
-          await tx.user.deleteMany({ where: { id: { in: children } } });
-          await tx.family.delete({ where: { id: family.id } });
-        }
+      if (family && !(await handOverFamily(tx, family.id, user.id))) {
+        const children = family.members.filter((m) => m.role === 'CHILD').map((m) => m.userId);
+        await tx.user.deleteMany({ where: { id: { in: children } } });
+        await tx.family.delete({ where: { id: family.id } });
       }
       // Cascades remove sessions, devices, assignments, check-ins and own habits.
       await tx.user.delete({ where: { id: user.id } });

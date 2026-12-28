@@ -75,6 +75,7 @@ model User {
   membership        FamilyMember?
   refreshTokens     RefreshToken[]
   passwordResets    PasswordResetToken[]
+  invitesCreated    FamilyInvite[]
   habitsCreated     Habit[]            @relation("HabitCreator")
   assignments       HabitAssignee[]
   logs              HabitLog[]         @relation("LogUser")
@@ -90,6 +91,23 @@ model Family {
   createdAt DateTime @default(now())
 
   members FamilyMember[]
+  invite  FamilyInvite?
+}
+
+/// A link that lets another adult join the family as a parent. At most one per family; deleted
+/// when used.
+model FamilyInvite {
+  familyId    String   @id @db.Uuid
+  createdById String   @db.Uuid
+  /// SHA-256 of the token; the token itself is only in the link.
+  tokenHash   String   @unique
+  expiresAt   DateTime
+  createdAt   DateTime @default(now())
+
+  family    Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  createdBy User   @relation(fields: [createdById], references: [id], onDelete: Cascade)
+
+  @@index([createdById])
 }
 
 /// A user belongs to at most one family.

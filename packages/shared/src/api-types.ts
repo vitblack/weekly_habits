@@ -28,6 +28,19 @@ export interface FamilyDto {
   members: FamilyMemberDto[];
 }
 
+/** A link for the family's other parent. The token in it cannot be read again later. */
+export interface FamilyInviteDto {
+  url: string;
+  expiresAt: string;
+}
+
+/** What an invitation says before it is accepted. */
+export interface FamilyInvitePreviewDto {
+  familyId: string;
+  familyName: string;
+  invitedBy: string;
+}
+
 export interface MeDto {
   user: UserDto;
   family: FamilyDto | null;

@@ -26,7 +26,7 @@ export async function createTestApp(): Promise<INestApplication> {
 export async function resetDb(app: INestApplication): Promise<void> {
   const prisma = app.get(PrismaService);
   await prisma.$executeRawUnsafe(
-    'TRUNCATE "PushSubscription", "HabitLog", "HabitReminder", "HabitAssignee", "Habit", "PasswordResetToken", "RefreshToken", "FamilyMember", "Family", "User" CASCADE',
+    'TRUNCATE "PushSubscription", "HabitLog", "HabitReminder", "HabitAssignee", "Habit", "PasswordResetToken", "RefreshToken", "FamilyInvite", "FamilyMember", "Family", "User" CASCADE',
   );
 }
 

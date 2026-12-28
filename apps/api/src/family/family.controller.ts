@@ -1,17 +1,27 @@
-import { Body, Controller, Delete, Param, Patch, Post } from '@nestjs/common';
-import { createChildSchema, updateChildSchema } from '@weekly-habits/shared';
+import { Body, Controller, Delete, HttpCode, Param, Patch, Post } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
+import {
+  createChildSchema,
+  familyInviteTokenSchema,
+  updateChildSchema,
+  type FamilyInviteTokenInput,
+} from '@weekly-habits/shared';
 import { z } from 'zod';
-import { CurrentUser, type AuthUser } from '../common/auth-user.js';
+import { CurrentUser, Public, type AuthUser } from '../common/auth-user.js';
 import { FamilyService } from './family.service.js';
+import { ParentsService } from './parents.service.js';
 
 const familyNameSchema = z.object({ name: z.string().trim().min(1).max(60) });
 const createFamilySchema = familyNameSchema.partial().default({});
 const idSchema = z.uuid();
 
-/** Every route returns the caller's refreshed MeDto, so clients update in one step. */
+/** Every change returns the caller's refreshed MeDto, so clients update in one step. */
 @Controller('family')
 export class FamilyController {
-  constructor(private readonly family: FamilyService) {}
+  constructor(
+    private readonly family: FamilyService,
+    private readonly parents: ParentsService,
+  ) {}
 
   @Post()
   create(
@@ -32,6 +42,34 @@ export class FamilyController {
   @Post('code')
   regenerateCode(@CurrentUser() user: AuthUser) {
     return this.family.regenerateCode(user.id);
+  }
+
+  @Post('invite')
+  invite(@CurrentUser() user: AuthUser) {
+    return this.parents.invite(user.id);
+  }
+
+  @Post('invite/preview')
+  @HttpCode(200)
+  @Public()
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  previewInvite(@Body({ schema: familyInviteTokenSchema }) body: FamilyInviteTokenInput) {
+    return this.parents.preview(body.token);
+  }
+
+  @Post('join')
+  @HttpCode(200)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  join(
+    @CurrentUser() user: AuthUser,
+    @Body({ schema: familyInviteTokenSchema }) body: FamilyInviteTokenInput,
+  ) {
+    return this.parents.join(user, body.token);
+  }
+
+  @Delete('parents/:id')
+  removeParent(@CurrentUser() user: AuthUser, @Param('id', { schema: idSchema }) id: string) {
+    return this.parents.remove(user.id, id);
   }
 
   @Post('children')
