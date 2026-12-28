@@ -43,6 +43,11 @@ export function HabitsPage() {
   const t = useT();
 
   const profilesById = useMemo(() => new Map(me.profiles.map((p) => [p.id, p])), [me.profiles]);
+  /** The other parent, when a habit is theirs too: then only they can change it. */
+  const sharedWith = (habit: HabitDto) => {
+    const other = habit.assigneeIds.find((id) => !profilesById.has(id));
+    return other && me.family?.members.find((m) => m.id === other)?.name;
+  };
   const all = habits ?? [];
   const filtered = all.filter(
     (h) => h.status === tab && (!profileId || h.assigneeIds.includes(profileId)),
@@ -164,22 +169,33 @@ export function HabitsPage() {
         <ul className="flex flex-col gap-3">
           {filtered.map((habit) => {
             const Icon = habitIcon(habit.icon);
+            const other = sharedWith(habit);
+            const about = (
+              <>
+                <p className="truncate font-bold">{habit.title}</p>
+                <p className="truncate text-sm text-ink-soft">
+                  {describeSchedule(habit, t)}
+                  {habit.optional && ` · ${t.habits.ifNeeded}`}
+                  {habit.status === 'ACTIVE'
+                    ? ` · ${t.habits.since(formatDate(habit.startDate, t))}`
+                    : habit.endedOn && ` · ${t.habits.until(formatDate(habit.endedOn, t))}`}
+                </p>
+                {other && <p className="text-sm text-ink-muted">{t.parents.sharedHabit(other)}</p>}
+              </>
+            );
             return (
               <li key={habit.id}>
                 <Card className="flex items-center gap-3 p-3 sm:gap-4 sm:p-4">
                   <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-brand-600">
                     <Icon className="size-6" aria-hidden />
                   </span>
-                  <Link to={`/habits/${habit.id}/edit`} className="min-w-0 flex-1">
-                    <p className="truncate font-bold">{habit.title}</p>
-                    <p className="truncate text-sm text-ink-soft">
-                      {describeSchedule(habit, t)}
-                      {habit.optional && ` · ${t.habits.ifNeeded}`}
-                      {habit.status === 'ACTIVE'
-                        ? ` · ${t.habits.since(formatDate(habit.startDate, t))}`
-                        : habit.endedOn && ` · ${t.habits.until(formatDate(habit.endedOn, t))}`}
-                    </p>
-                  </Link>
+                  {other ? (
+                    <div className="min-w-0 flex-1">{about}</div>
+                  ) : (
+                    <Link to={`/habits/${habit.id}/edit`} className="min-w-0 flex-1">
+                      {about}
+                    </Link>
+                  )}
                   <div className="hidden -space-x-2 sm:flex">
                     {habit.assigneeIds.map((id) => {
                       const p = profilesById.get(id);
@@ -194,7 +210,7 @@ export function HabitsPage() {
                       ) : null;
                     })}
                   </div>
-                  {habit.status === 'ACTIVE' && (
+                  {!other && habit.status === 'ACTIVE' && (
                     <Button
                       variant="ghost"
                       size="icon"
@@ -206,14 +222,16 @@ export function HabitsPage() {
                       <Award className="size-6" aria-hidden />
                     </Button>
                   )}
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => setMenuFor(habit)}
-                    aria-label={t.habits.moreFor(habit.title)}
-                  >
-                    <EllipsisVertical className="size-5" aria-hidden />
-                  </Button>
+                  {!other && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => setMenuFor(habit)}
+                      aria-label={t.habits.moreFor(habit.title)}
+                    >
+                      <EllipsisVertical className="size-5" aria-hidden />
+                    </Button>
+                  )}
                 </Card>
               </li>
             );

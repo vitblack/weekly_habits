@@ -1,5 +1,6 @@
 import { ArrowLeft } from 'lucide-react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { useMe } from '@/auth/session';
 import { FormError } from '@/components/ui/alert';
 import { Card } from '@/components/ui/card';
 import { HabitForm } from '@/habits/habit-form';
@@ -14,6 +15,8 @@ export function HabitEditorPage() {
   const { data: habits, isPending } = useHabits();
   const habit = id ? habits?.find((h) => h.id === id) : undefined;
   const t = useT();
+  const me = useMe();
+  const editable = !habit || habit.assigneeIds.every((a) => me.profiles.some((p) => p.id === a));
   const preset = HABIT_TEMPLATES[Number(params.get('template'))];
   const template = preset && { ...preset, title: t.habits.templates[preset.key] };
 
@@ -31,6 +34,8 @@ export function HabitEditorPage() {
           <div className="h-64 animate-pulse rounded-xl bg-line/60" />
         ) : id && !habit ? (
           <FormError message={t.habits.notFound} />
+        ) : !editable ? (
+          <FormError message={t.errors.codes.PROFILE_FORBIDDEN} />
         ) : (
           <HabitForm
             habit={habit}

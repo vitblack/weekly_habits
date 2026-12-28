@@ -7,6 +7,7 @@ import { family } from './sections/family';
 import { habitForm } from './sections/habit-form';
 import { habits } from './sections/habits';
 import { nav } from './sections/nav';
+import { parents } from './sections/parents';
 import { print } from './sections/print';
 import { privacy } from './sections/privacy';
 import { push } from './sections/push';
@@ -25,6 +26,7 @@ const sections = {
   habitForm,
   habits,
   nav,
+  parents,
   print,
   privacy,
   push,

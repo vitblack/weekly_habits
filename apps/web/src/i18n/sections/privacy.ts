@@ -40,6 +40,8 @@ export const privacy = section({
             'Conturile le creează adulții, iar profilul unui copil îl face părintele sau tutorele. Folosim datele copilului cu acordul tău, dat când îi adaugi profilul. Îl poți retrage oricând: șterge profilul din pagina Familia.',
           access:
             'Copilul intră cu codul familiei și cu PIN-ul lui și își vede doar propriile deprinderi.',
+          parents:
+            'Dacă inviți al doilea părinte, acesta vede și poate schimba tot ce ține de copii și îți vede numele și emailul. Deprinderile care sunt doar ale tale nu le vede. Dacă unul dintre voi iese din familie, datele copiilor rămân la celălalt.',
           code: 'Cine are codul familiei poate vedea prenumele copiilor, așa că nu îl da altcuiva. Poți genera oricând un cod nou.',
         },
       },
@@ -146,6 +148,8 @@ export const privacy = section({
             "Accounts are created by adults, and a child's profile by their parent or guardian. We use the child's data with your consent, given when you add the profile. You can withdraw it at any time by deleting the profile on the Family page.",
           access:
             'Children sign in with the family code and their own PIN, and see only their own habits.',
+          parents:
+            "If you invite the other parent, they see and can change everything about the children, and they see your name and email. They do not see the habits that are only yours. If one of you leaves the family, the children's data stays with the other.",
           code: "Anyone who has the family code can see the children's first names, so do not share it with others. You can make a new code at any time.",
         },
       },

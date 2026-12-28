@@ -10,6 +10,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { api } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { ChildForm } from './child-form';
+import { ParentsSection } from './parents-section';
 import { useT } from '@/i18n';
 
 type Editing = { mode: 'new' } | { mode: 'edit'; child: UserDto } | null;
@@ -155,6 +156,8 @@ export function FamilyPage() {
           </ul>
         )}
       </div>
+
+      <ParentsSection family={family} />
 
       <Dialog
         open={editing !== null}

@@ -1,5 +1,5 @@
 import { LoaderCircle } from 'lucide-react';
-import { createBrowserRouter, Navigate, Outlet } from 'react-router';
+import { createBrowserRouter, Navigate, Outlet, useLocation } from 'react-router';
 import { useSession } from '@/auth/session';
 import { AppLayout } from '@/layouts/app-layout';
 import { ChildLoginPage } from '@/pages/auth/child-login-page';
@@ -8,10 +8,12 @@ import { LoginPage } from '@/pages/auth/login-page';
 import { RegisterPage } from '@/pages/auth/register-page';
 import { ResetPasswordPage } from '@/pages/auth/reset-password-page';
 import { FamilyPage } from '@/pages/family/family-page';
+import { JoinPage } from '@/pages/family/join-page';
 import { SettingsPage } from '@/pages/settings/settings-page';
 import { StatsPage } from '@/pages/stats/stats-page';
 import { HabitEditorPage } from '@/pages/habits/habit-editor-page';
 import { useT } from '@/i18n';
+import { inviteToken, joinPath } from '@/lib/invite';
 import { HabitsPage } from '@/pages/habits/habits-page';
 import { PrintPage } from '@/pages/print/print-page';
 import { PrivacyPage } from '@/pages/privacy/privacy-page';
@@ -31,11 +33,16 @@ function Splash() {
   );
 }
 
-/** Only for signed-out visitors; signed-in users go to their day. */
+/**
+ * Only for signed-out visitors; signed-in users go to their day, or back to the invitation
+ * that made them sign in.
+ */
 function GuestOnly() {
   const { state } = useSession();
+  const invite = inviteToken(useLocation().hash);
   if (state.status === 'loading') return <Splash />;
-  if (state.status === 'authenticated') return <Navigate to="/today" replace />;
+  if (state.status === 'authenticated')
+    return <Navigate to={invite ? joinPath(invite) : '/today'} replace />;
   return <Outlet />;
 }
 
@@ -63,9 +70,12 @@ export const router = createBrowserRouter([
     ],
   },
   {
-    // The emailed link may open on a device where someone is still signed in.
+    // These links may open on a device where someone is still signed in.
     element: <AnySession />,
-    children: [{ path: '/reset-password', element: <ResetPasswordPage /> }],
+    children: [
+      { path: '/reset-password', element: <ResetPasswordPage /> },
+      { path: '/join', element: <JoinPage /> },
+    ],
   },
   {
     element: <RequireSession />,

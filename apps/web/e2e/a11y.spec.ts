@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { addChild, addHabit, signUp } from './helpers';
+import { addChild, addHabit, authed, inviteLink, signUp } from './helpers';
 
 /** WCAG 2.1 AA checks; serious and critical problems fail the test. */
 async function expectAccessible(page: Page, name: string) {
@@ -20,6 +20,7 @@ for (const path of [
   '/forgot-password',
   '/reset-password',
   '/reset-password#token=x',
+  '/join#token=x',
   '/privacy',
 ]) {
   test(`${path} before sign-in`, async ({ page }) => {
@@ -49,3 +50,27 @@ for (const path of [
     await expectAccessible(page, path);
   });
 }
+
+test('an invitation, and a family with two parents', async ({ page, browser }) => {
+  const ana = await signUp(page);
+  const link = await inviteLink(page.request, ana.token);
+
+  const otherContext = await browser.newContext();
+  const other = await otherContext.newPage();
+  await other.goto(link);
+  await other.getByRole('link', { name: 'Creează un cont' }).waitFor();
+  await expectAccessible(other, '/join signed out');
+  const dan = await signUp(other, { name: 'Dan', accountType: 'PERSONAL' });
+  await other.reload();
+  await other.getByRole('button', { name: 'Acceptă invitația' }).waitFor();
+  await expectAccessible(other, '/join signed in');
+
+  const token = new URLSearchParams(new URL(link).hash.slice(1)).get('token');
+  await other.request.post('/api/family/join', { headers: authed(dan.token), data: { token } });
+  await otherContext.close();
+
+  await page.goto('/family');
+  await page.getByRole('button', { name: 'Scoate din familie: Dan' }).click();
+  await page.getByRole('dialog').waitFor();
+  await expectAccessible(page, '/family with two parents');
+});

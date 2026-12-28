@@ -73,6 +73,13 @@ export async function addHabit(
   return (await res.json()) as { id: string };
 }
 
+/** A parent's link for the family's other parent. */
+export async function inviteLink(request: APIRequestContext, token: string): Promise<string> {
+  const res = await request.post('/api/family/invite', { headers: authed(token) });
+  if (!res.ok()) throw new Error(`invite failed: ${res.status()}`);
+  return ((await res.json()) as { url: string }).url;
+}
+
 /** The newest link for a new password that was emailed to an address. */
 export async function resetLink(request: APIRequestContext, email: string): Promise<string> {
   let text = '';

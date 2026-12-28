@@ -3,7 +3,7 @@ import { loginSchema, type LoginInput } from '@weekly-habits/shared';
 import { Baby } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { useSession } from '@/auth/session';
 import { FormError } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -11,11 +11,13 @@ import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { AuthLayout } from '@/layouts/auth-layout';
 import { errorMessage } from '@/lib/errors';
+import { inviteToken, withInvite } from '@/lib/invite';
 import { useT } from '@/i18n';
 
 export function LoginPage() {
   const { login } = useSession();
   const t = useT();
+  const invite = inviteToken(useLocation().hash);
   const [error, setError] = useState<string | null>(null);
   const { register, handleSubmit, formState } = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),
@@ -37,7 +39,10 @@ export function LoginPage() {
       footer={
         <>
           {t.auth.noAccount}{' '}
-          <Link to="/register" className="font-bold text-brand-500 hover:underline">
+          <Link
+            to={withInvite('/register', invite)}
+            className="font-bold text-brand-500 hover:underline"
+          >
             {t.auth.createFree}
           </Link>
         </>
