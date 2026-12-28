@@ -38,6 +38,7 @@ Abateri de la planul inițial:
   - Accesibilitate: fiecare ecran trece verificarea automată WCAG 2.1 AA (axe-core) în testele de browser.
   - Parola uitată se resetează cu un link trimis prin email, valabil o oră și o singură dată. Nu era în planul inițial. Emailurile pleacă prin Resend, de pe domeniul aplicației.
   - Pregătiri pentru beta: politica de confidențialitate (`/privacy`, în română și engleză, cu link la înregistrare și la adăugarea unui copil) și „Trimite o părere” în Setări, un email către `contact@bordeianu.md`.
+  - Al doilea părinte: intră în familie cu un link pe care îl trimite primul (valabil 3 zile, o singură dată). Familia are cel mult doi părinți. Fiecare gestionează copiii, dar nu vede deprinderile care sunt doar ale celuilalt. Oricare poate ieși din familie, iar proprietarul îl poate scoate pe celălalt; copiii rămân la cel rămas.
   - Nu s-a făcut încă: tema întunecată și folosirea offline.
 
 Aplicație pentru formarea deprinderilor (habits), pentru familii și pentru uz personal.
