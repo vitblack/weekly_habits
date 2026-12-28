@@ -8,6 +8,7 @@ import { habitForm } from './sections/habit-form';
 import { habits } from './sections/habits';
 import { nav } from './sections/nav';
 import { print } from './sections/print';
+import { privacy } from './sections/privacy';
 import { push } from './sections/push';
 import { settings } from './sections/settings';
 import { stats } from './sections/stats';
@@ -25,6 +26,7 @@ const sections = {
   habits,
   nav,
   print,
+  privacy,
   push,
   settings,
   stats,

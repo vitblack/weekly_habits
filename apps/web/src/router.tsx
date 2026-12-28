@@ -14,6 +14,7 @@ import { HabitEditorPage } from '@/pages/habits/habit-editor-page';
 import { useT } from '@/i18n';
 import { HabitsPage } from '@/pages/habits/habits-page';
 import { PrintPage } from '@/pages/print/print-page';
+import { PrivacyPage } from '@/pages/privacy/privacy-page';
 import { TodayPage } from '@/pages/today/today-page';
 import { WeekPage } from '@/pages/week/week-page';
 
@@ -84,5 +85,7 @@ export const router = createBrowserRouter([
     element: <RequireSession bare />,
     children: [{ path: '/print', element: <PrintPage /> }],
   },
+  // Open to everyone, whatever the session: it does not even wait for it.
+  { path: '/privacy', element: <PrivacyPage /> },
   { path: '*', element: <Navigate to="/today" replace /> },
 ]);

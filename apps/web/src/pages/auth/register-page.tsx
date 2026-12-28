@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form';
 import { Link } from 'react-router';
 import type { z } from 'zod';
 import { useSession } from '@/auth/session';
+import { PolicyNotice } from '@/components/policy-notice';
 import { FormError } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { ChoiceCard } from '@/components/ui/choice-card';
@@ -86,7 +87,8 @@ export function RegisterPage() {
         >
           <Input type="password" autoComplete="new-password" {...register('password')} />
         </Field>
-        <Button type="submit" size="lg" loading={formState.isSubmitting} className="mt-2">
+        <PolicyNotice text={t.privacy.registerNotice} />
+        <Button type="submit" size="lg" loading={formState.isSubmitting}>
           {t.auth.createAccount}
         </Button>
       </form>

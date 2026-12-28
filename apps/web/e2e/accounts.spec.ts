@@ -96,3 +96,26 @@ test('a parent who forgot the password chooses a new one from the email', async 
   await page.getByRole('button', { name: 'Salvează parola' }).click();
   await expect(page.getByRole('heading', { name: 'Linkul nu mai e valabil' })).toBeVisible();
 });
+
+test('the privacy policy opens without an account, in both languages', async ({ page }) => {
+  await page.goto('/login');
+  await page.getByRole('link', { name: 'Confidențialitate' }).click();
+  await expect(page.getByRole('heading', { name: 'Politica de confidențialitate' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'contact@bordeianu.md' })).toBeVisible();
+  await page.getByRole('button', { name: /English/ }).click();
+  await expect(page.getByRole('heading', { name: 'Privacy policy' })).toBeVisible();
+  await page.getByRole('link', { name: 'Back to the app' }).click();
+  await expect(page).toHaveURL(/\/login$/);
+});
+
+test('reading the policy while signing up keeps the form', async ({ page }) => {
+  await page.goto('/register');
+  await page.getByLabel('Numele tău').fill('Ana');
+  const opened = page.waitForEvent('popup');
+  await page.getByRole('link', { name: 'politica de confidențialitate' }).click();
+  const policy = await opened;
+  await expect(
+    policy.getByRole('heading', { name: 'Politica de confidențialitate' }),
+  ).toBeVisible();
+  await expect(page.getByLabel('Numele tău')).toHaveValue('Ana');
+});

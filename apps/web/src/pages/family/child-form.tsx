@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { ColorPicker } from '@/components/color-picker';
+import { PolicyNotice } from '@/components/policy-notice';
 import { FormError } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
@@ -102,6 +103,7 @@ export function ChildForm({ child, usedColors, onSaved, onCancel }: ChildFormPro
           {...register('pin')}
         />
       </Field>
+      {isNew && <PolicyNotice text={t.privacy.childNotice} />}
       <div className="mt-2 flex gap-3">
         <Button type="button" variant="secondary" className="flex-1" onClick={onCancel}>
           {t.common.cancel}

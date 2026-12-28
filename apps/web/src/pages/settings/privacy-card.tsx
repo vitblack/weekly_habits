@@ -1,7 +1,7 @@
 import { todayInTimeZone } from '@weekly-habits/shared';
 import { Download, ShieldCheck, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { useMe, useSession } from '@/auth/session';
 import { FormError } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -69,6 +69,12 @@ export function PrivacyCard() {
   return (
     <Card className="flex flex-col gap-5 p-6">
       <CardTitle icon={<ShieldCheck className="size-5" aria-hidden />}>{st.myData}</CardTitle>
+      <Link
+        to="/privacy"
+        className="flex min-h-11 items-center self-start font-bold text-brand-500 hover:underline"
+      >
+        {t.privacy.title}
+      </Link>
       <div className="flex flex-col items-start gap-3">
         <p className="text-ink-soft">{st.exportBody(children.length > 0)}</p>
         <Button variant="secondary" loading={exporting} onClick={() => void download()}>
