@@ -37,7 +37,7 @@ Abateri de la planul inițial:
   - GDPR: export JSON al tuturor datelor și ștergerea contului (ultimul părinte șterge și profilurile copiilor).
   - Accesibilitate: fiecare ecran trece verificarea automată WCAG 2.1 AA (axe-core) în testele de browser.
   - Parola uitată se resetează cu un link trimis prin email, valabil o oră și o singură dată. Nu era în planul inițial. Emailurile pleacă prin Resend, de pe domeniul aplicației.
-  - Pregătiri pentru beta: politica de confidențialitate (`/privacy`, în română și engleză, cu link la înregistrare și la adăugarea unui copil) și „Trimite o părere” în Setări, un email către `contact@bordeianu.md`. Ghidul pentru familii e la `/guide`, public, în ambele limbi. Cât ține beta, `robots.txt` (`apps/web/public/`) oprește toate motoarele de căutare; de deschis la lansare.
+  - Pregătiri pentru beta: politica de confidențialitate (`/privacy`, în română și engleză, cu link la înregistrare și la adăugarea unui copil) și „Trimite o părere” în Setări, un email către `contact@bordeianu.md`. Ghidul pentru familii e la `/guide`, public, în ambele limbi. Cât ține beta, `robots.txt` (`apps/web/public/`) oprește toate motoarele de căutare; de deschis la lansare. `bin/ops stats` arată cum e folosită aplicația, doar în totaluri: câte familii mai bifează în primele 4 săptămâni și câți copii intră singuri. Printările nu se înregistrează.
   - Al doilea părinte: intră în familie cu un link pe care îl trimite primul (valabil 3 zile, o singură dată). Familia are cel mult doi părinți. Fiecare gestionează copiii, dar nu vede deprinderile care sunt doar ale celuilalt. Oricare poate ieși din familie, iar proprietarul îl poate scoate pe celălalt; copiii rămân la cel rămas.
   - Nu s-a făcut încă: tema întunecată și folosirea offline.
 
