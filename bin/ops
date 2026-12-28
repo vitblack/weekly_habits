@@ -4,6 +4,7 @@
 # bin/ops rollback           return to the previously deployed images
 # bin/ops status             show the services and the deployed commits
 # bin/ops logs [service]     follow the logs: api (default), web or redis
+# bin/ops stats [since]      how families use the app; since YYYY-MM-DD: only the new ones
 #
 # Drives the server over SSH as the weekly-habits user. Needs DEPLOY_HOST, in .env or in
 # the environment, and a server prepared by ansible/server.yml. A deploy needs the
@@ -40,7 +41,7 @@ HEALTH_TIMEOUT=60
 SSH_OPTIONS=(-oControlMaster=auto "-oControlPath=~/.ssh/weekly-habits-%C" -oControlPersist=60)
 
 usage() {
-  sed -n '3,6s/^# //p' "$0" >&2
+  sed -n '3,7s/^# //p' "$0" >&2
   exit 1
 }
 
@@ -217,8 +218,17 @@ logs() {
   exec ssh "$TARGET" "journalctl --user --unit weekly-habits-${1:-api}.service --follow --lines 100"
 }
 
+# Only totals, counted in the running API container (apps/api/src/usage).
+stats() {
+  local since=${1:-}
+
+  [[ -z $since || $since =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || die "$since is not a date (YYYY-MM-DD)."
+  remote "podman exec ${APPS[0]} node dist/usage/main.js $since" ||
+    die "No figures. The release on the server may be older than this command: bin/ops status."
+}
+
 case "${1:-} $#" in
-  "deploy 1" | "deploy 2" | "rollback 1" | "status 1" | "logs 1" | "logs 2") ;;
+  "deploy 1" | "deploy 2" | "rollback 1" | "status 1" | "logs 1" | "logs 2" | "stats 1" | "stats 2") ;;
   *) usage ;;
 esac
 

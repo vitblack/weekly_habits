@@ -70,10 +70,20 @@ The HTTPS certificate is obtained automatically once the domain points to the se
 | `bin/ops rollback`        | returns to the previous release                    |
 | `bin/ops status`          | the current release, the services, the memory used |
 | `bin/ops logs [service]`  | the logs of `api` (default), `web` or `redis`      |
+| `bin/ops stats [since]`   | how families use the app, see [Usage](#usage)      |
 
 On a deploy, the server pulls the images, applies the migrations, then restarts the app. Requests that arrive in the meantime wait in the proxy for a few seconds. If the migrations fail, nothing is restarted. If the new release does not answer within a minute, the old one is restored.
 
 `rollback` does not undo migrations. A migration must therefore also work with the previous release: add the new column first, and drop the old one only in a later release.
+
+## Usage
+
+`bin/ops stats` counts how the app is used: the families, how many of them still check habits in each of the first 4 weeks after they sign up, and how many children use it themselves. `bin/ops stats 2027-01-10` counts only the families and accounts created since that day (UTC), which leaves out older test accounts.
+
+- It prints only totals, no names, emails or habits.
+- A family counts for a week only once that week is over: `5 of 6` means that 6 families have been here that long and 5 of them checked something then. `too early` means none has.
+- Deleted accounts leave nothing behind, so a family that gave up and deleted its account is not in any figure.
+- Printing is not recorded.
 
 ## Database
 
