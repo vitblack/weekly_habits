@@ -2,7 +2,7 @@
 
 ## Stare implementare
 
-Actualizat: 24 decembrie 2026.
+Actualizat: 28 decembrie 2026.
 
 | Etapă                                                           | Stare      |
 | --------------------------------------------------------------- | ---------- |
@@ -37,6 +37,7 @@ Abateri de la planul inițial:
   - GDPR: export JSON al tuturor datelor și ștergerea contului (ultimul părinte șterge și profilurile copiilor).
   - Accesibilitate: fiecare ecran trece verificarea automată WCAG 2.1 AA (axe-core) în testele de browser.
   - Parola uitată se resetează cu un link trimis prin email, valabil o oră și o singură dată. Nu era în planul inițial. Emailurile pleacă prin Resend, de pe domeniul aplicației.
+  - Pregătiri pentru beta: politica de confidențialitate (`/privacy`, în română și engleză, cu link la înregistrare și la adăugarea unui copil) și „Trimite o părere” în Setări, un email către `contact@bordeianu.md`.
   - Nu s-a făcut încă: tema întunecată și folosirea offline.
 
 Aplicație pentru formarea deprinderilor (habits), pentru familii și pentru uz personal.
